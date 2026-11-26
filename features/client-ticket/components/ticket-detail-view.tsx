@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TicketReplyForm } from "./ticket-reply-form";
 import { ArrowLeft, CalendarDays, FileText, Paperclip, UserRound } from "lucide-react";
 import type { ClientTicketDetail } from "@/features/client-ticket/schemas/ticket-detail";
 import {
@@ -14,9 +15,11 @@ import { TicketMessageThread } from "@/features/client-ticket/components/ticket-
 
 type TicketDetailViewProps = {
   ticket: ClientTicketDetail;
+  onReplySent: () => Promise<void>;
 };
 
-export function TicketDetailView({ ticket }: TicketDetailViewProps) {
+export function TicketDetailView({ ticket, onReplySent }: TicketDetailViewProps) {
+  const originalAttachments = ticket.attachments.filter((file) => !file.message_id);
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
       <Link
@@ -120,13 +123,13 @@ export function TicketDetailView({ ticket }: TicketDetailViewProps) {
                 </h2>
               </div>
 
-              {ticket.attachments.length === 0 ? (
+              {originalAttachments.length === 0 ? (
                 <p className="mt-4 text-sm leading-6 text-muted-foreground">
                   No attachments were included with this ticket.
                 </p>
               ) : (
                 <ul className="mt-4 space-y-3">
-                  {ticket.attachments.map((attachment, index) => (
+                  {originalAttachments.map((attachment, index) => (
                     <li
                       key={`${attachment.file_name}-${index}`}
                       className="min-w-0 rounded-xl border border-border bg-muted/50 p-3"
@@ -143,7 +146,8 @@ export function TicketDetailView({ ticket }: TicketDetailViewProps) {
           </aside>
         </div>
 
-        <TicketMessageThread messages={ticket.messages} />
+        <TicketMessageThread messages={ticket.messages} attachments={ticket.attachments} />
+        <TicketReplyForm ticketNumber={ticket.ticket_number} closed={ticket.status === "closed"} onSent={onReplySent} />
       </article>
     </main>
   );
