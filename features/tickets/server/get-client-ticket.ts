@@ -19,11 +19,14 @@ const TICKET_DETAIL_SELECT = `
   created_at,
   updated_at,
   messages (
+    id,
     sender_type,
     body,
     created_at
   ),
   attachments (
+    id,
+    message_id,
     file_name,
     file_type,
     file_size
