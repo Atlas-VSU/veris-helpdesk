@@ -93,6 +93,12 @@ export type Database = {
           },
         ]
       }
+      reply_attachment_cleanup_jobs: {
+        Row: { attempts: number; available_at: string; bucket: string; storage_path: string }
+        Insert: { attempts?: number; available_at?: string; bucket: string; storage_path: string }
+        Update: { attempts?: number; available_at?: string; bucket?: string; storage_path?: string }
+        Relationships: []
+      }
       messages: {
         Row: {
           admin_id: string | null
@@ -250,6 +256,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_reply_attachment_cleanup_jobs: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Tables"]["reply_attachment_cleanup_jobs"]["Row"][]
+      }
       create_admin_reply_with_attachment: {
         Args: {
           p_ticket_id: string

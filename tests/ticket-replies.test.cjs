@@ -128,10 +128,24 @@ test("owner and closed ticket failures produce no deliveries", async () => {
   }
 });
 
+test("client JSON and admin multipart replies reject NUL before persistence, upload, or scheduling", async () => {
+  const api = setup();
+  const body = " First line\nSecond\u0000 line ";
+  const file = new File(["%PDF-1.7"], "proof.pdf", { type: "application/pdf" });
+  for (const response of [await api.client(json({ body }), context()),
+    await api.admin(multipart([["body", body], ["attachment", file]]), context())]) {
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { error: "Reply must contain 1 to 5,000 characters after trimming." });
+  }
+  assert.deepEqual(api.calls, [["limit", "reply-quota", owner]]);
+  assert.deepEqual(api.afterResponse, []);
+});
+
 test("reply length is checked after trimming and counts Unicode characters", () => {
   const { replyBodySchema } = loadTs("features/tickets/schemas/reply.ts");
   const maxBody = String.fromCodePoint(0x1f642).repeat(5000);
   assert.equal(replyBodySchema.parse("  " + maxBody + "\n"), maxBody);
+  assert.equal(replyBodySchema.parse("  First line\nSecond line \n"), "First line\nSecond line");
   assert.equal(replyBodySchema.safeParse(maxBody + "!").success, false);
 });
 

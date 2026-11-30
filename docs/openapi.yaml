@@ -544,11 +544,12 @@ paths:
       summary: Reply to a ticket as an administrator
       operationId: adminCreateTicketMessage
       description: >
-        Requires admin_session. If file storage or attachment
-        metadata persistence fails, return 500, roll back the reply, and clean
-        up any partially saved attachment data. Email the client only after the
-        reply and any attachment are saved. Log email delivery failures and
-        still return 201 for the saved reply.
+        Requires admin_session. Upload the file before saving the reply and
+        attachment metadata in one transaction. Clean up the upload after a
+        confirmed database rejection and queue a retry if cleanup fails. Keep
+        the upload if the database outcome is uncertain. Email the client only
+        after the reply and any attachment are confirmed saved. Log email
+        delivery failures and still return 201 for the saved reply.
       security:
         - adminSession: []
       parameters:
@@ -606,6 +607,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
               examples:
+                invalidBody:
+                  value:
+                    error: Reply must contain 1 to 5,000 characters after trimming.
                 invalidAttachment:
                   value:
                     error: Please upload a JPG, PNG, or PDF file.
@@ -1167,8 +1171,8 @@ components:
       type: string
       description: >
         Trim leading and trailing whitespace before validating and saving.
-        The trimmed body must contain 1 to 5,000 characters.
-      pattern: '^\s*\S(?:[\s\S]{0,4998}\S)?\s*$'
+        The trimmed body must contain 1 to 5,000 characters and cannot contain NUL characters.
+      pattern: '^(?![\s\S]*\u0000)\s*\S(?:[\s\S]{0,4998}\S)?\s*$'
     ClientReplyInput:
       type: object
       required: [body]
