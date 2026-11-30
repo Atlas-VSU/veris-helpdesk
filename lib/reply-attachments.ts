@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { replyBodySchema } from "@/features/tickets/schemas/reply";
 import {
   hasAcceptedAttachmentSignature,
   validateAttachmentFile,
@@ -7,14 +8,9 @@ import {
 import { ApiError } from "@/lib/api-error";
 import { getSupabaseServerClient } from "@/lib/supabase-server";
 import type { SavedAdminReply, ThreadAttachment } from "@/types/database";
+import { cleanupRejectedReplyAttachment } from "./reply-attachment-cleanup.cjs";
 
 export const ATTACHMENTS_BUCKET = "attachments";
-
-const replyBodySchema = z
-  .string()
-  .trim()
-  .min(1, "Reply must contain 1 to 5,000 characters after trimming.")
-  .max(5000, "Reply must contain 1 to 5,000 characters after trimming.");
 
 const existingReplyAttachmentTargetSchema = z.object({
   ticketId: z.string().uuid("Invalid ticket ID").optional(),
@@ -68,9 +64,9 @@ export function buildReplyAttachmentStoragePath(
   ticketId: string,
   messageId: string,
   fileName: string,
-  timestamp = Date.now(),
 ): string {
-  return `${ticketId}/${messageId}/${timestamp}_${sanitizeAttachmentFileName(fileName)}`;
+  // A queued cleanup must never target a later upload, even if the message ID is reused.
+  return `${ticketId}/${messageId}/${crypto.randomUUID()}_${sanitizeAttachmentFileName(fileName)}`;
 }
 
 export function extractOptionalReplyAttachment(
@@ -354,6 +350,15 @@ export async function persistAdminReplyWithAttachment({
 
   const result = rawResult as AtomicReplyRpcResult | null;
 
+  // The locked ticket check rejected this transaction, so the upload is orphaned.
+  if (txError?.code === "VR400" || txError?.code === "VR404") {
+    if (storagePath) {
+      await cleanupRejectedReplyAttachment(supabase, ATTACHMENTS_BUCKET, storagePath);
+    }
+    if (txError.code === "VR404") throw ApiError.notFound("Ticket not found");
+    throw ApiError.badRequest("Ticket is closed.");
+  }
+
   if (txError || !result || (file && (!result.attachments || result.attachments.length === 0))) {
     const lookup = await lookupSavedReplyWithAttachment(supabase, {
       messageId: resolvedMessageId,
@@ -373,12 +378,7 @@ export async function persistAdminReplyWithAttachment({
         lookup.status === "not_found" && isConfirmedTransactionRollback(txError);
 
       if (shouldRemoveUploadedFile) {
-        const { error: removeError } = await supabase.storage
-          .from(ATTACHMENTS_BUCKET)
-          .remove([storagePath]);
-        if (removeError) {
-          console.error("Error removing uploaded reply attachment after metadata failure.");
-        }
+        await cleanupRejectedReplyAttachment(supabase, ATTACHMENTS_BUCKET, storagePath);
       }
 
       throw ApiError.internal("Failed to save attachment info. Please try again.", {
@@ -537,12 +537,7 @@ export async function persistAdminReplyAttachment({
       !savedAttachmentRow &&
       isConfirmedTransactionRollback(attachmentError)
     ) {
-      const { error: removeError } = await supabase.storage
-        .from(ATTACHMENTS_BUCKET)
-        .remove([storagePath]);
-      if (removeError) {
-        console.error("Error removing uploaded reply attachment after metadata failure.");
-      }
+      await cleanupRejectedReplyAttachment(supabase, ATTACHMENTS_BUCKET, storagePath);
     }
 
     throw ApiError.internal("Failed to save attachment info. Please try again.", {

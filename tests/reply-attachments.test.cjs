@@ -2,6 +2,7 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const { loadTs } = require("./helpers/load-ts.cjs");
+const { runReplyAttachmentCleanup } = require("../lib/reply-attachment-cleanup.cjs");
 
 const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
 const JPEG_BYTES = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
@@ -22,6 +23,7 @@ test("FS-09 admin reply attachment validation, atomic persistence, and failure r
     lostRpcResponseError = null,
     finishSaveAfterLookupError = null,
     deleteMessageError = null,
+    removeFailures = [],
     initialMessages = [],
   } = {}) {
     let currentUploadError = uploadError;
@@ -33,6 +35,9 @@ test("FS-09 admin reply attachment validation, atomic persistence, and failure r
     const uploadedObjects = [];
     const savedMessages = initialMessages.map((msg) => ({ ...msg }));
     const savedAttachments = [];
+    const cleanupJobs = [];
+    let attachmentPathLookupError = null;
+    const pendingRemoveFailures = [...removeFailures];
 
     const supabase = {
       storage: {
@@ -47,6 +52,9 @@ test("FS-09 admin reply attachment validation, atomic persistence, and failure r
           },
           remove: async (paths) => {
             operations.push({ type: "remove", bucket, paths });
+            const failure = pendingRemoveFailures.shift();
+            if (failure instanceof Error) throw failure;
+            if (failure) return { data: null, error: failure };
             for (const path of paths) {
               const idx = uploadedObjects.indexOf(path);
               if (idx !== -1) uploadedObjects.splice(idx, 1);
@@ -56,6 +64,14 @@ test("FS-09 admin reply attachment validation, atomic persistence, and failure r
         }),
       },
       rpc: async (fnName, params) => {
+        if (fnName === "claim_reply_attachment_cleanup_jobs") {
+          const due = cleanupJobs.filter((job) => job.due);
+          for (const job of due) {
+            job.due = false;
+            job.attempts += 1;
+          }
+          return { data: due, error: null };
+        }
         if (fnName !== "create_admin_reply_with_attachment") {
           throw new Error(`Unexpected RPC: ${fnName}`);
         }
@@ -168,13 +184,17 @@ test("FS-09 admin reply attachment validation, atomic persistence, and failure r
         if (table === "attachments") {
           return {
             select: (columns) => ({
-              eq: (col, val) => ({
-                maybeSingle: async () => {
+              eq: (col, val) => {
+                const query = { maybeSingle: async () => {
                   operations.push({ type: "select_attachment", columns, filters: { [col]: val } });
+                  if (col === "storage_path" && attachmentPathLookupError) {
+                    return { data: null, error: attachmentPathLookupError };
+                  }
                   const found = savedAttachments.find((item) => item[col] === val) ?? null;
                   return { data: found, error: null };
-                },
-              }),
+                } };
+                return { ...query, limit: () => query };
+              },
             }),
             insert: (payload) => ({
               select: (columns) => ({
@@ -209,6 +229,32 @@ test("FS-09 admin reply attachment validation, atomic persistence, and failure r
           };
         }
 
+        if (table === "reply_attachment_cleanup_jobs") {
+          return {
+            upsert: async (job, options) => {
+              assert.deepEqual(options, { onConflict: "bucket,storage_path", ignoreDuplicates: true });
+              operations.push({ type: "queue_cleanup", ...job });
+              cleanupJobs.push({ ...job, due: false, attempts: 0 });
+              return { error: null };
+            },
+            delete: () => {
+              const filters = {};
+              const query = {
+                eq(key, value) {
+                  filters[key] = value;
+                  if (key !== "attempts") return query;
+                  const index = cleanupJobs.findIndex((job) => Object.keys(filters).length === 3 &&
+                    Object.entries(filters).every(([col, val]) => job[col] === val));
+                  assert.notEqual(index, -1);
+                  cleanupJobs.splice(index, 1);
+                  return { error: null };
+                },
+              };
+              return query;
+            },
+          };
+        }
+
         throw new Error(`Unexpected table: ${table}`);
       },
     };
@@ -225,6 +271,9 @@ test("FS-09 admin reply attachment validation, atomic persistence, and failure r
       uploadedObjects,
       savedMessages,
       savedAttachments,
+      cleanupJobs,
+      runCleanup: () => runReplyAttachmentCleanup(supabase),
+      setAttachmentPathLookupError: (error) => { attachmentPathLookupError = error; },
       setUploadError: (err) => {
         currentUploadError = err;
       },
@@ -233,6 +282,73 @@ test("FS-09 admin reply attachment validation, atomic persistence, and failure r
       },
     };
   }
+
+  await t.test("a close or deletion during upload removes the file and returns the ticket error", async () => {
+    for (const [code, status] of [["VR400", 400], ["VR404", 404]]) {
+      const ctx = setup({ metadataError: { code } });
+      await assert.rejects(ctx.persistAdminReplyWithAttachment({
+        ticketId: TICKET_ID, adminId: ADMIN_ID, body: "Reply",
+        file: new File([PDF_BYTES], "reply.pdf", { type: "application/pdf" }),
+      }), (error) => error.status === status);
+      assert.deepEqual(ctx.operations.map(({ type }) => type), [
+        "upload", "rpc_create_admin_reply_with_attachment", "select_attachment", "remove",
+      ]);
+      assert.deepEqual(ctx.uploadedObjects, []);
+      assert.deepEqual(ctx.savedMessages, []);
+      assert.deepEqual(ctx.savedAttachments, []);
+    }
+  });
+
+  await t.test("queues failed cleanup and retries the exact object after a ticket closes or disappears", async () => {
+    for (const [code, status, message, failure] of [
+      ["VR400", 400, "Ticket is closed.", { message: "Storage failed" }],
+      ["VR404", 404, "Ticket not found", new Error("Storage threw")],
+    ]) {
+      const ctx = setup({ metadataError: { code }, removeFailures: [failure] });
+      await assert.rejects(ctx.persistAdminReplyWithAttachment({
+        ticketId: TICKET_ID, adminId: ADMIN_ID, body: "Reply",
+        file: new File([PDF_BYTES], "reply.pdf", { type: "application/pdf" }),
+      }), (error) => error.status === status && error.message === message);
+
+      const [path] = ctx.uploadedObjects;
+      const [job] = ctx.cleanupJobs;
+      assert.ok(path);
+      assert.deepEqual(job, { bucket: "attachments", storage_path: path, due: false, attempts: 0 });
+      assert.deepEqual(await ctx.runCleanup(), { claimed: 0, failed: 0 });
+
+      job.due = true;
+      assert.deepEqual(await ctx.runCleanup(), { claimed: 1, failed: 0 });
+      assert.deepEqual(ctx.uploadedObjects, []);
+      assert.deepEqual(ctx.cleanupJobs, []);
+      assert.deepEqual(await ctx.runCleanup(), { claimed: 0, failed: 0 });
+      assert.deepEqual(ctx.operations.filter(({ type }) => type === "remove"), [
+        { type: "remove", bucket: "attachments", paths: [path] },
+        { type: "remove", bucket: "attachments", paths: [path] },
+      ]);
+    }
+  });
+
+  await t.test("retry waits on a failed reference check and preserves a referenced file", async () => {
+    const ctx = setup({ metadataError: { code: "VR400" }, removeFailures: [{ message: "Storage failed" }] });
+    await assert.rejects(ctx.persistAdminReplyWithAttachment({
+      ticketId: TICKET_ID, body: "Reply", file: new File([PDF_BYTES], "reply.pdf", { type: "application/pdf" }),
+    }), (error) => error.status === 400);
+
+    const [job] = ctx.cleanupJobs;
+    const [path] = ctx.uploadedObjects;
+    job.due = true;
+    ctx.setAttachmentPathLookupError(new Error("Database unavailable"));
+    assert.deepEqual(await ctx.runCleanup(), { claimed: 1, failed: 1 });
+    assert.equal(ctx.cleanupJobs.length, 1);
+
+    job.due = true;
+    ctx.setAttachmentPathLookupError(null);
+    ctx.savedAttachments.push({ id: ATTACHMENT_ID, storage_path: path });
+    assert.deepEqual(await ctx.runCleanup(), { claimed: 1, failed: 0 });
+    assert.deepEqual(ctx.cleanupJobs, []);
+    assert.deepEqual(ctx.uploadedObjects, [path]);
+    assert.equal(ctx.operations.filter(({ type }) => type === "remove").length, 1);
+  });
 
   await t.test("uploads file first, then atomically saves the reply and attachment metadata", async () => {
     const validFiles = [
@@ -413,7 +529,7 @@ test("FS-09 admin reply attachment validation, atomic persistence, and failure r
     assert.equal(ctx.savedAttachments.length, 0);
     assert.deepEqual(
       ctx.operations.map((op) => op.type),
-      ["upload", "rpc_create_admin_reply_with_attachment", "select_message", "remove"],
+      ["upload", "rpc_create_admin_reply_with_attachment", "select_message", "select_attachment", "remove"],
     );
   });
 
@@ -497,6 +613,7 @@ test("FS-09 admin reply attachment validation, atomic persistence, and failure r
       assert.equal(ctx.savedAttachments.length, 1);
       assert.equal(ctx.uploadedObjects.length, 1);
       assert.equal(ctx.uploadedObjects[0], ctx.savedAttachments[0].storage_path);
+      assert.deepEqual(ctx.cleanupJobs, []);
       assert.deepEqual(
         ctx.operations.map((op) => op.type),
         ["upload", "rpc_create_admin_reply_with_attachment", "select_message"],
@@ -531,6 +648,7 @@ test("FS-09 admin reply attachment validation, atomic persistence, and failure r
 
       // Even when the lookup finds no row yet, 40003 and 08007 mean the save outcome is unknown, so the file is kept.
       assert.equal(ctx.uploadedObjects.length, 1);
+      assert.deepEqual(ctx.cleanupJobs, []);
       assert.deepEqual(
         ctx.operations.map((op) => op.type),
         ["upload", "rpc_create_admin_reply_with_attachment", "select_message"],

@@ -93,6 +93,12 @@ export type Database = {
           },
         ]
       }
+      reply_attachment_cleanup_jobs: {
+        Row: { attempts: number; available_at: string; bucket: string; storage_path: string }
+        Insert: { attempts?: number; available_at?: string; bucket: string; storage_path: string }
+        Update: { attempts?: number; available_at?: string; bucket?: string; storage_path?: string }
+        Relationships: []
+      }
       messages: {
         Row: {
           admin_id: string | null
@@ -250,6 +256,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_reply_attachment_cleanup_jobs: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Tables"]["reply_attachment_cleanup_jobs"]["Row"][]
+      }
       create_admin_reply_with_attachment: {
         Args: {
           p_ticket_id: string
@@ -262,6 +272,10 @@ export type Database = {
           p_storage_path?: string | null
         }
         Returns: Json
+      }
+      create_client_ticket_reply: {
+        Args: { p_body: string; p_email: string; p_ticket_number: string }
+        Returns: { body: string; created_at: string; id: string; ticket_id: string }[]
       }
       get_admin_dashboard_counts: {
         Args: Record<PropertyKey, never>
@@ -278,6 +292,10 @@ export type Database = {
       }
       get_admin_ticket_detail: {
         Args: { p_ticket_number: string }
+        Returns: Json
+      }
+      get_client_ticket_detail: {
+        Args: { p_ticket_number: string; p_email: string }
         Returns: Json
       }
     }

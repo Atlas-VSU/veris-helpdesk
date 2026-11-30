@@ -251,6 +251,10 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
    npm run build
 ```
 
+### Reply attachment cleanup
+
+After applying the migrations, run `npm run cleanup:reply-attachments` every minute from a scheduler with the deployment's `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in its process environment. The command processes up to 10 jobs per run. Each attempt checks for a saved attachment before calling the Storage API, and failed jobs become eligible again after five minutes. After five attempts, the job stays in `public.reply_attachment_cleanup_jobs` with `attempts = 5` for operator review.
+
 ### Testing the OTP flow locally
 
 1. Create a ticket with an email you can read (the OTP only sends a code to emails that have a ticket).
