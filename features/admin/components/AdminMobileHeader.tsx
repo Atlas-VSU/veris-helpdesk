@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu } from "lucide-react";
+import { Menu, Settings, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Drawer,
@@ -45,7 +45,7 @@ export function AdminMobileHeader() {
 
         <DrawerContent className="max-h-[85vh] rounded-t-[1.75rem] border border-border bg-card px-6 pb-8 pt-3 shadow-float">
           <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-muted-foreground/20" />
-          <DrawerHeader className="border-b border-border p-0 pb-4 text-left">
+          <DrawerHeader className="flex flex-row items-center justify-between border-b border-border p-0 pb-4 text-left">
             <DrawerTitle className="flex items-center gap-3">
               <Avatar className="size-9">
                 <AvatarImage src="/veris-icon.png" alt="VERIS logo" />
@@ -62,6 +62,14 @@ export function AdminMobileHeader() {
                 </span>
               </div>
             </DrawerTitle>
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              aria-label="Close admin menu"
+              className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <X aria-hidden="true" className="size-5" />
+            </button>
           </DrawerHeader>
 
           <nav aria-label="Admin mobile navigation" className="mt-4 flex flex-col gap-1">
@@ -95,7 +103,15 @@ export function AdminMobileHeader() {
             })}
           </nav>
 
-          <div className="mt-6 border-t border-border pt-4">
+          <div className="mt-6 space-y-1 border-t border-border pt-4">
+            <Link
+              href="/admin/settings"
+              onClick={() => setIsOpen(false)}
+              className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <Settings aria-hidden="true" className="size-4 shrink-0" />
+              Settings
+            </Link>
             <AdminLogoutButton onLogoutSuccess={() => setIsOpen(false)} />
           </div>
         </DrawerContent>

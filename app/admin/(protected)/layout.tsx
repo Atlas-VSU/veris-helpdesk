@@ -13,10 +13,10 @@ export default async function ProtectedAdminLayout({
   if (!(await getAdminSession())) redirect("/admin/login");
 
   return (
-    <div className="flex h-screen flex-col md:flex-row overflow-hidden bg-background">
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-background md:flex-row">
       <AdminMobileHeader />
       <AdminSidebar />
-      <div className="flex flex-1 flex-col overflow-hidden">{children}</div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
     </div>
   );
 }
