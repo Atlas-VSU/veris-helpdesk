@@ -33,8 +33,7 @@ import { cn } from "@/lib/utils";
 type DownloadStatusState =
   | { attachmentId: string; status: "idle" }
   | { attachmentId: string; status: "loading" }
-  | { attachmentId: string; status: "opened"; url: string }
-  | { attachmentId: string; status: "popup_blocked"; url: string }
+  | { attachmentId: string; status: "ready"; url: string }
   | { attachmentId: string; status: "expired" }
   | {
       attachmentId: string;
@@ -68,6 +67,7 @@ export function AttachmentDownloadControl({
   });
   const abortControllerRef = useRef<AbortController | null>(null);
   const expiryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openLinkRef = useRef<HTMLAnchorElement | null>(null);
 
   useEffect(() => {
     return () => {
@@ -82,6 +82,14 @@ export function AttachmentDownloadControl({
     downloadState.attachmentId === normalizedId
       ? downloadState
       : { attachmentId: normalizedId, status: "idle" };
+
+  const readyUrl = activeState.status === "ready" ? activeState.url : null;
+
+  useEffect(() => {
+    if (readyUrl) {
+      openLinkRef.current?.focus();
+    }
+  }, [readyUrl]);
 
   const isLoading = activeState.status === "loading";
   const isCompact = variant === "compact";
@@ -117,31 +125,17 @@ export function AttachmentDownloadControl({
       const ttlMs = Math.max(0, signedUrlTtlMs);
       expiryTimerRef.current = setTimeout(() => {
         setDownloadState((current) =>
-          current.attachmentId === normalizedId &&
-          (current.status === "opened" || current.status === "popup_blocked")
+          current.attachmentId === normalizedId && current.status === "ready"
             ? { attachmentId: normalizedId, status: "expired" }
             : current,
         );
       }, ttlMs);
 
-      const openedWindow =
-        typeof window !== "undefined"
-          ? window.open(data.url, "_blank", "noopener,noreferrer")
-          : null;
-
-      if (openedWindow) {
-        setDownloadState({
-          attachmentId: normalizedId,
-          status: "opened",
-          url: data.url,
-        });
-      } else {
-        setDownloadState({
-          attachmentId: normalizedId,
-          status: "popup_blocked",
-          url: data.url,
-        });
-      }
+      setDownloadState({
+        attachmentId: normalizedId,
+        status: "ready",
+        url: data.url,
+      });
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {
         return;
@@ -168,8 +162,8 @@ export function AttachmentDownloadControl({
   const politeStatusMessage =
     activeState.status === "expired"
       ? "This temporary download link has expired. Request a fresh link to open the file."
-      : activeState.status === "popup_blocked"
-        ? "Your browser blocked opening the file automatically. Use the temporary link below or request a new one."
+      : activeState.status === "ready"
+        ? `Temporary download link ready for ${attachment.file_name}.`
         : null;
 
   return (
@@ -214,6 +208,20 @@ export function AttachmentDownloadControl({
             <span className="inline-flex min-h-9 items-center rounded-lg bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
               Link unavailable
             </span>
+          ) : activeState.status === "ready" ? (
+            <a
+              ref={openLinkRef}
+              href={activeState.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="focus-on-brand inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors duration-fast hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <ExternalLink aria-hidden="true" className="size-3.5" />
+              <span>
+                Open file
+                <span className="sr-only"> {attachment.file_name}</span>
+              </span>
+            </a>
           ) : (
             <button
               type="button"
@@ -253,8 +261,8 @@ export function AttachmentDownloadControl({
                 <>
                   <Download aria-hidden="true" className="size-3.5 text-primary" />
                   <span>
-                    Open file
-                    <span className="sr-only"> {attachment.file_name}</span>
+                    Get download link
+                    <span className="sr-only"> for {attachment.file_name}</span>
                   </span>
                 </>
               )}
@@ -263,9 +271,9 @@ export function AttachmentDownloadControl({
         </div>
       </div>
 
-      {activeState.status === "opened" && (
+      {activeState.status === "ready" && (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 text-xs text-muted-foreground">
-          <span>Temporary link opened in a new tab.</span>
+          <span>Temporary download link ready.</span>
           <button
             type="button"
             onClick={() => void requestSignedLink()}
@@ -277,40 +285,6 @@ export function AttachmentDownloadControl({
               <span className="sr-only"> for {attachment.file_name}</span>
             </span>
           </button>
-        </div>
-      )}
-
-      {activeState.status === "popup_blocked" && (
-        <div className="mt-2.5 flex flex-col gap-2 rounded-lg border border-warning/50 bg-warning-muted px-3 py-2 text-xs text-warning-foreground">
-          <div className="flex items-start gap-1.5">
-            <AlertCircle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-            <span>{politeStatusMessage}</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <a
-              href={activeState.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-primary px-2.5 py-1 font-semibold text-primary-foreground transition-colors duration-fast hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <ExternalLink aria-hidden="true" className="size-3.5" />
-              <span>
-                Open temporary link
-                <span className="sr-only"> for {attachment.file_name}</span>
-              </span>
-            </a>
-            <button
-              type="button"
-              onClick={() => void requestSignedLink()}
-              className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-input bg-card px-2.5 py-1 font-semibold text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <RefreshCw aria-hidden="true" className="size-3" />
-              <span>
-                Request new link
-                <span className="sr-only"> for {attachment.file_name}</span>
-              </span>
-            </button>
-          </div>
         </div>
       )}
 
