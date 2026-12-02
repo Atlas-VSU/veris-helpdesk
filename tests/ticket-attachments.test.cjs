@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Standalone Node test runner. */
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { afterEach, test } = require("node:test");
 const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
@@ -24,6 +26,10 @@ const {
   validateAttachmentFile,
 } = loadTs("features/submit-ticket/attachment-validation.ts");
 
+const { MULTIPLE_FILES_ERROR } = loadTs(
+  "features/ticket-attachments/hooks/use-reply-attachment.ts",
+);
+
 const originalFetch = global.fetch;
 
 afterEach(() => {
@@ -37,12 +43,12 @@ const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a
 const JPEG_BYTES = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00]);
 const PDF_BYTES = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]);
 
-function loadPickerComponent() {
+function loadPickerModule() {
   return loadTs("features/ticket-attachments/components/ReplyAttachmentPicker.tsx", {
     "next/image": function MockImage({ src, alt, ...props }) {
       return React.createElement("img", { src, alt, ...props });
     },
-  }).ReplyAttachmentPicker;
+  });
 }
 
 function loadDownloadComponents() {
@@ -252,8 +258,20 @@ test("shared attachment validation rules enforce JPG/PNG/PDF, 10 MB limit, and s
   );
 });
 
+test("getSingleFileFromList rejects multi-file drops and keeps single-file selections", () => {
+  const { getSingleFileFromList } = loadPickerModule();
+  const first = new File([PDF_BYTES], "first.pdf", { type: "application/pdf" });
+  const second = new File([PNG_BYTES], "second.png", { type: "image/png" });
+
+  assert.equal(MULTIPLE_FILES_ERROR, "Choose one file at a time");
+  assert.deepEqual(getSingleFileFromList(null), { status: "empty" });
+  assert.deepEqual(getSingleFileFromList([]), { status: "empty" });
+  assert.deepEqual(getSingleFileFromList([first]), { status: "single", file: first });
+  assert.deepEqual(getSingleFileFromList([first, second]), { status: "multiple" });
+});
+
 test("ReplyAttachmentPicker renders accessible empty, selected, disabled, and error states", () => {
-  const ReplyAttachmentPicker = loadPickerComponent();
+  const { ReplyAttachmentPicker } = loadPickerModule();
 
   const emptyHtml = renderToStaticMarkup(
     React.createElement(ReplyAttachmentPicker, {
@@ -261,7 +279,10 @@ test("ReplyAttachmentPicker renders accessible empty, selected, disabled, and er
       onChange: () => {},
     }),
   );
-  assert.match(emptyHtml, /<input[^>]*type="file"[^>]*accept="image\/jpeg,image\/png,application\/pdf"/);
+  assert.match(
+    emptyHtml,
+    /<input[^>]*type="file"[^>]*tabindex="-1"[^>]*accept="image\/jpeg,image\/png,application\/pdf"/,
+  );
   assert.match(emptyHtml, /name="attachment"/);
   assert.match(emptyHtml, /aria-invalid="false"/);
   assert.match(emptyHtml, /<button[^>]*type="button"[^>]*>[\s\S]*Attach file<\/span><\/button>/);
@@ -306,6 +327,21 @@ test("ReplyAttachmentPicker renders accessible empty, selected, disabled, and er
 test("AttachmentDownloadControl and AttachmentDownloadList render authorized and unavailable states", () => {
   const { AttachmentDownloadControl, AttachmentDownloadList } = loadDownloadComponents();
 
+  const controlSource = fs.readFileSync(
+    path.resolve(
+      __dirname,
+      "../features/ticket-attachments/components/AttachmentDownloadControl.tsx",
+    ),
+    "utf8",
+  );
+  assert.equal(
+    controlSource.includes("window.open("),
+    false,
+    "AttachmentDownloadControl should render a clickable anchor link instead of calling window.open()",
+  );
+  assert.match(controlSource, /target="_blank"/);
+  assert.match(controlSource, /rel="noopener noreferrer"/);
+
   const attachment = {
     id: ATTACHMENT_ID,
     message_id: MESSAGE_ID,
@@ -324,7 +360,7 @@ test("AttachmentDownloadControl and AttachmentDownloadList render authorized and
   assert.match(cardHtml, /PDF · 24 KB/);
   assert.match(
     cardHtml,
-    /<button[^>]*type="button"[^>]*>[\s\S]*Open file<span class="sr-only"> refund-confirmation\.pdf<\/span>/,
+    /<button[^>]*type="button"[^>]*>[\s\S]*Get download link<span class="sr-only"> for refund-confirmation\.pdf<\/span>/,
   );
   assert.match(cardHtml, /role="alert"/);
   assert.match(cardHtml, /role="status"/);
@@ -342,7 +378,7 @@ test("AttachmentDownloadControl and AttachmentDownloadList render authorized and
   );
   assert.match(missingIdHtml, /legacy-file\.pdf/);
   assert.match(missingIdHtml, /Link unavailable/);
-  assert.doesNotMatch(missingIdHtml, /Open file/);
+  assert.doesNotMatch(missingIdHtml, /Get download link/);
 
   const listHtml = renderToStaticMarkup(
     React.createElement(AttachmentDownloadList, {
