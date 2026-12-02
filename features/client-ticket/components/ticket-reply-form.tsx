@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { clientReplyInputSchema } from "@/features/tickets/schemas/reply";
+import { sendClientReply, TicketReplyError } from "../services/ticket-reply-api";
+import { TicketDetailRequestError } from "../services/ticket-detail-api";
 
 export function TicketReplyForm({ ticketNumber, closed, onSent }: {
   ticketNumber: string;
@@ -16,12 +19,34 @@ export function TicketReplyForm({ ticketNumber, closed, onSent }: {
   const [expired, setExpired] = useState(false);
   const inFlight = useRef(false);
 
+  async function refreshConversation(saved = false) {
+    try {
+      await onSent();
+      setExpired(false);
+      setFeedback(saved ? "Reply sent." : "Conversation refreshed. Check for your reply before sending again.");
+    } catch (error) {
+      const unauthorized = error instanceof TicketDetailRequestError && error.kind === "unauthorized";
+      setExpired(unauthorized);
+      setFeedback(`${saved ? "Reply sent. " : ""}${unauthorized
+        ? "Your session has expired. Verify your email in a new tab, then refresh the conversation here."
+        : "The conversation could not refresh. Try Refresh conversation again."}`);
+    }
+  }
+
+  async function refresh() {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setSending(true);
+    try { await refreshConversation(); }
+    finally { inFlight.current = false; setSending(false); }
+  }
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (inFlight.current || closed) return;
-    const body = draft.trim();
-    if (!body || body.length > 5000) {
-      setFeedback("Reply must contain 1 to 5,000 characters after trimming.");
+    const result = clientReplyInputSchema.safeParse({ body: draft });
+    if (!result.success) {
+      setFeedback(result.error.issues[0].message);
       return;
     }
     inFlight.current = true;
@@ -29,32 +54,13 @@ export function TicketReplyForm({ ticketNumber, closed, onSent }: {
     setExpired(false);
     setFeedback("");
     try {
-      const response = await fetch(`/api/tickets/${encodeURIComponent(ticketNumber)}/messages`, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body }),
-      });
-      if (response.status !== 201) {
-        const payload = await response.json().catch(() => null);
-        setExpired(response.status === 401);
-        setFeedback(response.status === 401 ? "Your session has expired. Verify your email to continue."
-          : response.status === 405 ? "Replies are not available yet. Your draft has been kept."
-          : response.status === 404 ? "This ticket or its reply service is unavailable. Your draft has been kept."
-          : response.status === 429 ? "Too many replies. Please wait before trying again."
-          : response.status === 400 && typeof payload?.error === "string" ? payload.error
-          : "We couldn't send your reply. Your draft has been kept.");
-        return;
-      }
+      await sendClientReply(ticketNumber, result.data.body);
       setDraft("");
       setFeedback("Reply sent.");
-      try {
-        await onSent();
-      } catch {
-        setFeedback("Reply sent, but the conversation could not refresh. Reload the page to see it.");
-      }
-    } catch {
-      setFeedback("We couldn't confirm whether your reply was saved. Your draft has been kept; reload the conversation before sending again.");
+      await refreshConversation(true);
+    } catch (error) {
+      setExpired(error instanceof TicketReplyError && error.status === 401);
+      setFeedback(error instanceof Error ? error.message : "Unable to send your reply. Your draft is still here.");
     } finally {
       inFlight.current = false;
       setSending(false);
@@ -67,8 +73,9 @@ export function TicketReplyForm({ ticketNumber, closed, onSent }: {
       <Textarea id="ticket-reply" value={draft} onChange={(event) => setDraft(event.target.value)} disabled={sending || closed} rows={5} aria-describedby="reply-feedback" />
       {closed && <p>This ticket is closed and cannot receive replies.</p>}
       <p id="reply-feedback" role="status" className="text-sm">{feedback}</p>
-      {expired && <Link href="/verify" className="block underline">Verify email</Link>}
+      {expired && <Link href="/verify" target="_blank" rel="noopener noreferrer" className="block underline">Verify email in a new tab</Link>}
       <Button type="submit" disabled={sending || closed || !draft.trim()}>{sending ? "Sending…" : "Send reply"}</Button>
+      <Button type="button" variant="outline" disabled={sending} onClick={refresh}>Refresh conversation</Button>
     </form>
   );
 }

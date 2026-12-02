@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { useState } from "react";
+import { AttachmentDownloadList, groupTicketAttachments } from "@/features/ticket-attachments";
 import { TicketReplyForm } from "./ticket-reply-form";
 import { ArrowLeft, CalendarDays, FileText, Paperclip, UserRound } from "lucide-react";
 import type { ClientTicketDetail } from "@/features/client-ticket/schemas/ticket-detail";
 import {
-  formatFileSize,
   formatTicketDate,
   formatUserType,
 } from "@/features/client-ticket/utils/format";
@@ -19,7 +20,9 @@ type TicketDetailViewProps = {
 };
 
 export function TicketDetailView({ ticket, onReplySent }: TicketDetailViewProps) {
-  const originalAttachments = ticket.attachments.filter((file) => !file.message_id);
+  const { submissionAttachments } = groupTicketAttachments(ticket.attachments);
+  const [downloadExpired, setDownloadExpired] = useState(false);
+  const onUnauthorized = () => setDownloadExpired(true);
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
       <Link
@@ -31,6 +34,7 @@ export function TicketDetailView({ ticket, onReplySent }: TicketDetailViewProps)
       </Link>
 
       <article aria-labelledby="ticket-heading" className="mt-5 space-y-6">
+        {downloadExpired && <p role="alert">Your session has expired. <Link href="/verify" target="_blank" rel="noopener noreferrer" className="underline">Verify email in a new tab</Link>, then try the download again. Your reply draft stays here.</p>}
         <header className="rounded-3xl border border-border bg-card p-5 text-card-foreground sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
@@ -123,30 +127,12 @@ export function TicketDetailView({ ticket, onReplySent }: TicketDetailViewProps)
                 </h2>
               </div>
 
-              {originalAttachments.length === 0 ? (
-                <p className="mt-4 text-sm leading-6 text-muted-foreground">
-                  No attachments were included with this ticket.
-                </p>
-              ) : (
-                <ul className="mt-4 space-y-3">
-                  {originalAttachments.map((attachment, index) => (
-                    <li
-                      key={`${attachment.file_name}-${index}`}
-                      className="min-w-0 rounded-xl border border-border bg-muted/50 p-3"
-                    >
-                      <p className="break-all text-sm font-semibold">{attachment.file_name}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {attachment.file_type} · {formatFileSize(attachment.file_size)}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <AttachmentDownloadList attachments={submissionAttachments} audience="client" onUnauthorized={onUnauthorized} ariaLabel="Ticket submission attachments" emptyMessage="No attachments were included with this ticket." className="mt-4" />
             </section>
           </aside>
         </div>
 
-        <TicketMessageThread messages={ticket.messages} attachments={ticket.attachments} />
+        <TicketMessageThread messages={ticket.messages} attachments={ticket.attachments} onUnauthorized={onUnauthorized} />
         <TicketReplyForm ticketNumber={ticket.ticket_number} closed={ticket.status === "closed"} onSent={onReplySent} />
       </article>
     </main>

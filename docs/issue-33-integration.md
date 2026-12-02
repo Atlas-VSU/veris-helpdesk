@@ -1,7 +1,8 @@
 # Issue 33 integration status
 
 The client composer targets the agreed POST `/api/tickets/{ticketNumber}/messages`
-contract. It trims replies, accepts 1–5,000 characters, prevents concurrent sends,
+contract. It shares backend validation for 1–5,000 Unicode characters after trimming
+and rejects NUL, prevents concurrent sends,
 preserves failed drafts, offers `/verify` on 401, and refreshes detail after 201.
 A refresh failure is reported as a saved reply, avoiding a misleading resend prompt.
 Closed tickets cannot be replied to. Drafts are held in memory, not persisted across navigation.
@@ -10,16 +11,20 @@ The detail projection exposes message IDs and attachment IDs/message association
 Parsing remains compatible with the contract's optional IDs during rollout.
 Submission files remain in the sidebar; associated files appear beneath their reply.
 
-## Deferred dependencies
+## Completed dependencies
 
-- FS-14: the reply route is not present in this checkout. Saving replies, inbox
-  events and email delivery remain owned by that dependency. Until it lands,
-  submission displays an unavailable error and keeps the draft.
-- FS-10: integrate the shared signed-download control in both attachment locations
-  when available. Attachment metadata is currently displayed without a download button.
-  The signed-download server route already exists.
+- FS-14: the composer calls the merged reply route through a dedicated API service.
+- FS-10: shared signed-download lists are integrated in the sidebar and each reply.
+  Authorization failures offer verification in a new tab without losing the draft.
+- Refresh conversation updates the thread in place. Verification also opens in a
+  new tab, keeping the composer mounted. A 401 during post-send refresh offers
+  verification while confirming the reply was saved.
 
-## Integration verification when dependencies land
+## Release verification
+
+Apply the merged database migrations in the target environment before testing.
+Automated tests cover mocked client recovery flows and the reply/attachment services.
+Live database, email delivery, and signed-file downloads still need environment testing.
 
 1. Send as a verified owner; confirm one persisted reply and oldest-first ordering
    after refresh and reload.

@@ -1,4 +1,5 @@
 import { MessageSquareText } from "lucide-react";
+import { AttachmentDownloadList, groupTicketAttachments } from "@/features/ticket-attachments";
 import type { ClientTicketMessage, ClientTicketAttachment } from "@/features/client-ticket/schemas/ticket-detail";
 import { formatTicketDate } from "@/features/client-ticket/utils/format";
 import { cn } from "@/lib/utils";
@@ -6,9 +7,11 @@ import { cn } from "@/lib/utils";
 type TicketMessageThreadProps = {
   messages: ClientTicketMessage[];
   attachments: ClientTicketAttachment[];
+  onUnauthorized?: () => void;
 };
 
-export function TicketMessageThread({ messages, attachments }: TicketMessageThreadProps) {
+export function TicketMessageThread({ messages, attachments, onUnauthorized }: TicketMessageThreadProps) {
+  const { attachmentsByMessageId } = groupTicketAttachments(attachments);
   return (
     <section
       aria-labelledby="ticket-conversation-heading"
@@ -63,9 +66,7 @@ export function TicketMessageThread({ messages, attachments }: TicketMessageThre
                   <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 sm:text-base">
                     {message.body}
                   </p>
-                  {message.id && attachments.filter((file) => file.message_id === message.id).map((file, fileIndex) => (
-                    <p key={file.id ?? fileIndex} className="mt-3 break-all text-sm">Attachment: {file.file_name}</p>
-                  ))}
+                  <AttachmentDownloadList attachments={message.id ? attachmentsByMessageId.get(message.id) ?? [] : []} variant="compact" audience="client" onUnauthorized={onUnauthorized} ariaLabel="Message attachments" className="mt-3" />
                 </article>
               </li>
             );
