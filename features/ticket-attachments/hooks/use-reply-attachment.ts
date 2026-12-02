@@ -9,7 +9,7 @@ import type { ReplyAttachmentValidationState } from "@/features/ticket-attachmen
 import { isImageAttachmentType } from "@/features/ticket-attachments/utils/format";
 
 type RejectedFileState = {
-  fileName: string;
+  fileName: string | null;
   error: string;
   resetKey: number | undefined;
 };
@@ -27,6 +27,7 @@ export type UseReplyAttachmentOptions = {
 };
 
 const SIGNATURE_MISMATCH_ERROR = "The file contents do not match its declared type.";
+export const MULTIPLE_FILES_ERROR = "Choose one file at a time";
 
 export function useReplyAttachment({
   value,
@@ -134,6 +135,20 @@ export function useReplyAttachment({
     });
   }
 
+  function rejectMultipleFiles() {
+    // Preserve any existing valid attachment while alerting the user to drop one file at a time.
+    setRejectedState({
+      fileName: null,
+      error: MULTIPLE_FILES_ERROR,
+      resetKey,
+    });
+    emitValidationState({
+      isValidating: false,
+      error: MULTIPLE_FILES_ERROR,
+      rejectedFileName: null,
+    });
+  }
+
   function clearFile() {
     validationIdRef.current += 1;
     setIsValidating(false);
@@ -167,6 +182,7 @@ export function useReplyAttachment({
     previewUrl: activePreviewUrl,
     inputKey: `${resetKey ?? 0}-${inputResetCount}`,
     selectFile,
+    rejectMultipleFiles,
     clearFile,
     dismissRejection,
   };

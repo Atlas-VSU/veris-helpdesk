@@ -22,6 +22,26 @@ import {
 } from "@/features/ticket-attachments/utils/format";
 import { cn } from "@/lib/utils";
 
+export type SingleFileSelectionResult =
+  | { status: "empty" }
+  | { status: "multiple" }
+  | { status: "single"; file: File };
+
+export function getSingleFileFromList(
+  files: FileList | readonly File[] | null | undefined,
+): SingleFileSelectionResult {
+  if (!files || files.length === 0) {
+    return { status: "empty" };
+  }
+
+  if (files.length > 1) {
+    return { status: "multiple" };
+  }
+
+  const file = "item" in files ? files.item(0) : files[0];
+  return file ? { status: "single", file } : { status: "empty" };
+}
+
 export function ReplyAttachmentPicker({
   value,
   onChange,
@@ -47,6 +67,7 @@ export function ReplyAttachmentPicker({
     previewUrl,
     inputKey,
     selectFile,
+    rejectMultipleFiles,
     clearFile,
     dismissRejection,
   } = useReplyAttachment({
@@ -70,12 +91,16 @@ export function ReplyAttachmentPicker({
   }
 
   function handleInputChange(event: ChangeEvent<HTMLInputElement>) {
-    const nextFile = event.target.files?.item(0) ?? null;
-    if (!nextFile) {
+    const selection = getSingleFileFromList(event.target.files);
+    if (selection.status === "empty") {
       // Keep the current attachment intact if the user cancels the OS dialog during Replace.
       return;
     }
-    void selectFile(nextFile);
+    if (selection.status === "multiple") {
+      rejectMultipleFiles();
+      return;
+    }
+    void selectFile(selection.file);
   }
 
   function handleDragEnter(event: DragEvent<HTMLDivElement>) {
@@ -102,9 +127,13 @@ export function ReplyAttachmentPicker({
     setIsDragging(false);
     if (disabled || isValidating) return;
 
-    const droppedFile = event.dataTransfer.files?.item(0) ?? null;
-    if (droppedFile) {
-      void selectFile(droppedFile);
+    const selection = getSingleFileFromList(event.dataTransfer.files);
+    if (selection.status === "multiple") {
+      rejectMultipleFiles();
+      return;
+    }
+    if (selection.status === "single") {
+      void selectFile(selection.file);
     }
   }
 
@@ -138,6 +167,7 @@ export function ReplyAttachmentPicker({
         id={inputId}
         name={name}
         type="file"
+        tabIndex={-1}
         accept={ACCEPTED_ATTACHMENT_INPUT_TYPES}
         disabled={disabled || isValidating}
         aria-invalid={hasError ? "true" : "false"}
@@ -208,6 +238,7 @@ export function ReplyAttachmentPicker({
               <button
                 type="button"
                 disabled={disabled}
+                aria-describedby={describedBy}
                 onClick={openFilePicker}
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-input bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors duration-fast hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:bg-muted disabled:text-muted-foreground"
               >
@@ -275,18 +306,29 @@ export function ReplyAttachmentPicker({
 
       {/* Persistent alert container so screen readers reliably announce newly populated rejections. */}
       <div
-        id={errorId}
-        role="alert"
         className={cn(
           "text-xs font-medium text-destructive",
-          hasError ? "flex items-start gap-1.5 pt-0.5" : "sr-only",
+          hasError ? "flex items-start justify-between gap-2 pt-0.5" : "sr-only",
         )}
       >
-        {hasError && (
-          <>
-            <AlertCircle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-            <span>{displayError}</span>
-          </>
+        <div id={errorId} role="alert" className="flex items-start gap-1.5">
+          {hasError && (
+            <>
+              <AlertCircle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+              <span>{displayError}</span>
+            </>
+          )}
+        </div>
+
+        {validationError && !rejectedFileName && (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={dismissRejection}
+            className="inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-xs font-semibold text-destructive underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Dismiss
+          </button>
         )}
       </div>
     </div>
