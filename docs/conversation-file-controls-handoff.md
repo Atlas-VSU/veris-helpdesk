@@ -96,12 +96,17 @@ export function AdminReplyComposer({
   ticketNumber,
   isClosed,
   onReplySaved,
-  onUnauthorized,
+  onOpenReauthModal,
 }: {
   ticketNumber: string;
   isClosed: boolean;
   onReplySaved: (savedReply: unknown) => void;
-  onUnauthorized?: () => void;
+  /**
+   * Optional callback to open an in-place sign-in modal without unmounting the composer.
+   * Do NOT redirect the current tab to `/admin/login` on 401 — unmounting the composer
+   * discards both the draft text and the in-memory `File` attachment.
+   */
+  onOpenReauthModal?: () => void;
 }) {
   const [body, setBody] = useState("");
   const [attachment, setAttachment] = useState<File | null>(null);
@@ -113,6 +118,7 @@ export function AdminReplyComposer({
       rejectedFileName: null,
     });
   const [replyError, setReplyError] = useState<string | null>(null);
+  const [needsReauth, setNeedsReauth] = useState(false);
   const [serverAttachmentError, setServerAttachmentError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -122,6 +128,7 @@ export function AdminReplyComposer({
 
     setIsSubmitting(true);
     setReplyError(null);
+    setNeedsReauth(false);
     setServerAttachmentError(null);
 
     try {
@@ -169,8 +176,13 @@ export function AdminReplyComposer({
       }
 
       if (response.status === 401) {
-        setReplyError("Your admin session expired. Sign in again to send this reply.");
-        onUnauthorized?.();
+        // Keep the composer mounted so both `body` and the selected `File` survive sign-in.
+        // Re-authenticate in place (modal) or in a new tab instead of redirecting this tab.
+        setNeedsReauth(true);
+        setReplyError(
+          "Your admin session expired. Sign in again in a new tab so your draft and attachment stay intact, then return here to send.",
+        );
+        onOpenReauthModal?.();
         return;
       }
 
@@ -180,11 +192,14 @@ export function AdminReplyComposer({
       }
 
       setReplyError(
-        "We couldn't confirm whether your reply was saved. Refresh the thread before trying again.",
+        "We couldn't confirm whether your reply was saved. Refresh the thread to check before sending again.",
       );
     } catch {
-      // Preserve the draft on network errors so the admin does not lose their reply.
-      setReplyError("Connection interrupted while sending your reply. Check your network and try again.");
+      // Preserve the draft on network errors, and ask the admin to check the thread first
+      // because the server may have saved the reply before the response was lost.
+      setReplyError(
+        "Connection interrupted while sending your reply. Your draft is still here—check the thread to see if it was saved before sending again.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -216,9 +231,19 @@ export function AdminReplyComposer({
 
       <div className="space-y-2">
         {replyError && (
-          <p role="alert" className="text-sm font-medium text-destructive">
-            {replyError}
-          </p>
+          <div role="alert" className="space-y-1 text-sm font-medium text-destructive">
+            <p>{replyError}</p>
+            {needsReauth && (
+              <a
+                href="/admin/login"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block underline underline-offset-4"
+              >
+                Sign in in a new tab
+              </a>
+            )}
+          </div>
         )}
 
         <button
@@ -232,6 +257,8 @@ export function AdminReplyComposer({
   );
 }
 ```
+
+> **Keeping drafts across `401` sign-in:** Avoid calling `router.push("/admin/login")` from the composer when a reply returns `401`—navigating away unmounts the component and drops both `body` and the in-memory `File` object (`sessionStorage` cannot serialize `File` instances). Instead, keep the composer mounted and let the admin re-authenticate in a new tab (or an in-place modal) so the updated `admin_session` cookie applies immediately when they click **Send reply** again.
 
 ### B. Admin Ticket Attachments & Thread
 
