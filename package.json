@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "cleanup:reply-attachments": "node scripts/cleanup-reply-attachments.cjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
