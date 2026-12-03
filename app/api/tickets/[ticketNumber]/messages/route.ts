@@ -4,7 +4,6 @@ import { clientReplyInputSchema, replyBodyError } from "@/features/tickets/schem
 import { ticketNumberSchema } from "@/features/tickets/schemas/ticket";
 import { ApiError, handleApiError, parseJsonBody } from "@/lib/api-error";
 import { getClientEmail } from "@/lib/client-auth";
-import { recordClientReplyNotification } from "@/lib/notifications";
 import { checkAuthRateLimit, clientReplyRateLimit } from "@/lib/rate-limit";
 import { getSupabaseServerClient } from "@/lib/supabase-server";
 import { getTicketEmailFailureReason, sendClientReplyAdminAlert } from "@/lib/ticket-email";
@@ -45,11 +44,8 @@ export async function POST(request: Request, context: { params: Promise<{ ticket
     if (!data) throw ApiError.notFound("Ticket not found");
 
     if (!data.replayed) {
-      try {
-        await recordClientReplyNotification({ ticketId: data.ticket_id, ticketNumber });
-      } catch {
-        console.error("Failed to record client reply notification.");
-      }
+      // The database commits the inbox entry with the message. Only best-effort
+      // email dispatch belongs here; a lost RPC response cannot lose the inbox.
       after(async () => {
         try {
           await sendClientReplyAdminAlert(ticketNumber);

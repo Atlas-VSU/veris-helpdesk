@@ -22,6 +22,13 @@ Submission files remain in the sidebar; associated files appear beneath their re
 
 ## Release verification
 
+Apply `20261203010000_atomic_client_reply_notification.sql` with the updated
+route. Client message insertion now creates the inbox entry in the same database
+transaction. A lost RPC response cannot lose that entry, and replays create no
+duplicates. An inbox insertion failure rolls back the reply. Email remains
+best-effort: a lost RPC response can prevent email dispatch, and replays do not
+redispatch it. Guaranteed email delivery would require a durable outbox worker.
+
 PR #57 follow-up: deploy `20261203000000_idempotent_client_replies.sql` before
 the updated route. The composer retains an Idempotency-Key for retries of the
 same pending body; confirmed success resets it. The database serializes requests

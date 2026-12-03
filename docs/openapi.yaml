@@ -195,9 +195,12 @@ paths:
         Requires client_session for the verified owner.
         Ticket ownership is checked against the session email case-insensitively.
         The reply quota is 10 requests per five minutes per verified email,
-        across tickets and independent of other quotas. After saving the reply,
-        create an entry in the admin inbox and email the shared admin mailbox.
-        Log inbox or email delivery failures and still return 201 for the saved reply.
+        across tickets and independent of other quotas. Save the reply and its
+        admin inbox entry in the same transaction; an inbox insertion failure
+        rolls back the reply. Email the shared admin mailbox on a newly saved
+        reply as a best-effort operation. Email failures do not undo the save.
+        If the database response is lost, the inbox entry still exists, but email
+        dispatch is not guaranteed. Replays do not redispatch email.
         Send an Idempotency-Key UUID and reuse it for retries of the same reply.
         Concurrent requests with the same key on the same owned ticket return the
         same saved reply (201), without repeating notifications. Reusing a key
