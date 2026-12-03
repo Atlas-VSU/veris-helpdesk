@@ -127,6 +127,11 @@ export function AdminLogoutButton({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         {...closedByProp}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.stopPropagation();
+          }
+        }}
         onCancel={(event) => {
           if (isLoggingOut) {
             event.preventDefault();

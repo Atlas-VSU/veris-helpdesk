@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Settings, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Drawer,
@@ -107,14 +107,6 @@ export function AdminMobileHeader() {
           </nav>
 
           <div className="shrink-0 space-y-1 border-t border-border pt-3">
-            <Link
-              href="/admin/settings"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <Settings aria-hidden="true" className="size-4 shrink-0" />
-              Settings
-            </Link>
             <AdminLogoutButton
               className="rounded-xl px-3.5"
               onLogoutSuccess={() => setIsOpen(false)}
