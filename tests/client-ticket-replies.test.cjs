@@ -139,3 +139,35 @@ test("each message renders only its own signed-download controls in thread order
   assert.doesNotMatch(articles[1], /admin.pdf/);
   assert.doesNotMatch(html, /submission.pdf/);
 });
+
+test("retry after a lost response and empty refresh reuses the original request key", async () => {
+  const keys = [];
+  global.fetch = async (_url, options) => {
+    keys.push(options.headers["Idempotency-Key"]);
+    if (keys.length === 1) throw new TypeError("response lost while save is pending");
+    return new Response(null, { status: 201 });
+  };
+  const form = harness(async () => {}); // The refresh may not see the pending insert yet.
+  form.draft("Same reply");
+  await form.submit();
+  await form.refresh();
+  await form.submit();
+  assert.match(keys[0], /^[0-9a-f-]{36}$/);
+  assert.equal(keys[1], keys[0]);
+  form.draft("Same reply");
+  await form.submit();
+  assert.notEqual(keys[2], keys[0], "a new reply after confirmed success gets a new key");
+});
+
+test("rollout attachments with no matching message ID remain in the attachment panel", () => {
+  const { groupTicketAttachments } = loadTs("features/ticket-attachments/utils/format.ts");
+  const files = [
+    { file_name: "original.pdf", message_id: null },
+    { file_name: "unmatched.pdf", message_id: "missing-message-id" },
+    { file_name: "matched.pdf", message_id: "known" },
+  ];
+  const grouped = groupTicketAttachments(files, new Set(["known"]));
+  assert.deepEqual(grouped.submissionAttachments, files.slice(0, 2));
+  assert.deepEqual(grouped.attachmentsByMessageId.get("known"), [files[2]]);
+  assert.equal(grouped.attachmentsByMessageId.has("missing-message-id"), false);
+});

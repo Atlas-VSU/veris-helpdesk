@@ -7,14 +7,14 @@ export class TicketReplyError extends Error {
   }
 }
 
-export async function sendClientReply(ticketNumber: string, body: string): Promise<void> {
+export async function sendClientReply(ticketNumber: string, body: string, requestId?: string): Promise<void> {
   const input = clientReplyInputSchema.parse({ body });
   let response: Response;
   try {
     response = await fetch(`/api/tickets/${encodeURIComponent(ticketNumber)}/messages`, {
       method: "POST",
       credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(requestId ? { "Idempotency-Key": requestId } : {}) },
       body: JSON.stringify(input),
     });
   } catch {

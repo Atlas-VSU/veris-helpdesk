@@ -74,6 +74,30 @@ function setup({ signedIn = true, limited = false, savedRow = saved, saveError =
   };
 }
 
+test("idempotent replay forwards the key and does not repeat notification delivery", async () => {
+  const api = setup({ savedRow: { ...saved, replayed: true } });
+  const request = json({ body: "Hello" });
+  const key = "565fa917-be6e-4ddd-a0c8-def4628aeb6e";
+  request.headers.set("Idempotency-Key", key);
+  const response = await api.client(request, context());
+  assert.equal(response.status, 201);
+  assert.equal((await response.json()).data.id, saved.id);
+  assert.equal(api.calls.find(([name]) => name === "create_client_ticket_reply")[1].p_request_id, key);
+  assert.equal(api.calls.some(([name]) => name === "inbox"), false);
+  assert.equal(api.afterResponse.length, 0);
+});
+
+test("invalid idempotency keys and mismatched reused bodies are rejected", async () => {
+  const api = setup();
+  const request = json({ body: "Hello" });
+  request.headers.set("Idempotency-Key", "invalid");
+  assert.equal((await api.client(request, context())).status, 400);
+  assert.equal(api.calls.length, 0);
+  const mismatch = setup({ saveError: { code: "VR409" } });
+  assert.equal((await mismatch.client(json({ body: "Different" }), context())).status, 400);
+  assert.equal(mismatch.afterResponse.length, 0);
+});
+
 test("missing sessions and malformed ticket numbers stop both routes before any database calls", async () => {
   for (const signedIn of [false, true]) {
     const api = setup({ signedIn });

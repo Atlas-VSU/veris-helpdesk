@@ -18,6 +18,7 @@ export function TicketReplyForm({ ticketNumber, closed, onSent }: {
   const [feedback, setFeedback] = useState("");
   const [expired, setExpired] = useState(false);
   const inFlight = useRef(false);
+  const pendingReply = useRef<{ body: string; id: string } | null>(null);
 
   async function refreshConversation(saved = false) {
     try {
@@ -54,7 +55,11 @@ export function TicketReplyForm({ ticketNumber, closed, onSent }: {
     setExpired(false);
     setFeedback("");
     try {
-      await sendClientReply(ticketNumber, result.data.body);
+      if (pendingReply.current?.body !== result.data.body) {
+        pendingReply.current = { body: result.data.body, id: crypto.randomUUID() };
+      }
+      await sendClientReply(ticketNumber, result.data.body, pendingReply.current.id);
+      pendingReply.current = null;
       setDraft("");
       setFeedback("Reply sent.");
       await refreshConversation(true);

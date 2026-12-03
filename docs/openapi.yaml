@@ -198,10 +198,21 @@ paths:
         across tickets and independent of other quotas. After saving the reply,
         create an entry in the admin inbox and email the shared admin mailbox.
         Log inbox or email delivery failures and still return 201 for the saved reply.
+        Send an Idempotency-Key UUID and reuse it for retries of the same reply.
+        Concurrent requests with the same key on the same owned ticket return the
+        same saved reply (201), without repeating notifications. Reusing a key
+        with different body text returns 400. Keys remain valid while the message
+        exists. Omitting the key retains legacy non-idempotent behavior.
       security:
         - clientSession: []
       parameters:
         - $ref: "#/components/parameters/TicketNumber"
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            format: uuid
       requestBody:
         required: true
         content:

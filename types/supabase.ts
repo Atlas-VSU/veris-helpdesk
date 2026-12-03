@@ -101,6 +101,7 @@ export type Database = {
       }
       messages: {
         Row: {
+          client_request_id: string | null
           admin_id: string | null
           body: string
           created_at: string
@@ -110,6 +111,7 @@ export type Database = {
         }
         Insert: {
           admin_id?: string | null
+          client_request_id?: string | null
           body: string
           created_at?: string
           id?: string
@@ -118,6 +120,7 @@ export type Database = {
         }
         Update: {
           admin_id?: string | null
+          client_request_id?: string | null
           body?: string
           created_at?: string
           id?: string
@@ -274,8 +277,8 @@ export type Database = {
         Returns: Json
       }
       create_client_ticket_reply: {
-        Args: { p_body: string; p_email: string; p_ticket_number: string }
-        Returns: { body: string; created_at: string; id: string; ticket_id: string }[]
+        Args: { p_body: string; p_email: string; p_ticket_number: string; p_request_id?: string }
+        Returns: { body: string; created_at: string; id: string; ticket_id: string; replayed: boolean }[]
       }
       get_admin_dashboard_counts: {
         Args: Record<PropertyKey, never>

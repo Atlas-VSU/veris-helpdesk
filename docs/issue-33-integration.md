@@ -22,6 +22,18 @@ Submission files remain in the sidebar; associated files appear beneath their re
 
 ## Release verification
 
+PR #57 follow-up: deploy `20261203000000_idempotent_client_replies.sql` before
+the updated route. The composer retains an Idempotency-Key for retries of the
+same pending body; confirmed success resets it. The database serializes requests
+per owned ticket and returns the original reply on replay without duplicate
+notification dispatch. Changed bodies use new keys. Legacy callers without a
+key retain their original behavior. Run `tests/sql/client-reply-idempotency.sql`
+against a migrated disposable database in addition to the Node tests.
+
+Unmatched reply attachments remain in the attachment panel during rollout.
+Download verification guidance is scoped to the failed file and disappears when
+that control retries, including after successful re-verification.
+
 Apply the merged database migrations in the target environment before testing.
 Automated tests cover mocked client recovery flows and the reply/attachment services.
 Live database, email delivery, and signed-file downloads still need environment testing.
