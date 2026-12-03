@@ -44,13 +44,14 @@ export type GroupedTicketAttachments<T extends ConversationAttachment> = {
 
 export function groupTicketAttachments<T extends ConversationAttachment>(
   attachments: readonly T[],
+  messageIds?: ReadonlySet<string>,
 ): GroupedTicketAttachments<T> {
   const submissionAttachments: T[] = [];
   const attachmentsByMessageId = new Map<string, T[]>();
 
   for (const attachment of attachments) {
     const messageId = attachment.message_id?.trim();
-    if (!messageId) {
+    if (!messageId || (messageIds && !messageIds.has(messageId))) {
       submissionAttachments.push(attachment);
       continue;
     }

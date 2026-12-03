@@ -316,6 +316,11 @@ export function AttachmentDownloadControl({
           <>
             <AlertCircle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
             <span>{errorMessage}</span>
+            {activeState.status === "error" && activeState.kind === "unauthorized" && audience === "client" && (
+              <a href="/verify" target="_blank" rel="noopener noreferrer" className="underline">
+                Verify email in a new tab
+              </a>
+            )}
           </>
         )}
       </div>

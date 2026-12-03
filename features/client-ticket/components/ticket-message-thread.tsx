@@ -1,13 +1,17 @@
 import { MessageSquareText } from "lucide-react";
-import type { ClientTicketMessage } from "@/features/client-ticket/schemas/ticket-detail";
+import { AttachmentDownloadList, groupTicketAttachments } from "@/features/ticket-attachments";
+import type { ClientTicketMessage, ClientTicketAttachment } from "@/features/client-ticket/schemas/ticket-detail";
 import { formatTicketDate } from "@/features/client-ticket/utils/format";
 import { cn } from "@/lib/utils";
 
 type TicketMessageThreadProps = {
   messages: ClientTicketMessage[];
+  attachments: ClientTicketAttachment[];
+  onUnauthorized?: () => void;
 };
 
-export function TicketMessageThread({ messages }: TicketMessageThreadProps) {
+export function TicketMessageThread({ messages, attachments, onUnauthorized }: TicketMessageThreadProps) {
+  const { attachmentsByMessageId } = groupTicketAttachments(attachments);
   return (
     <section
       aria-labelledby="ticket-conversation-heading"
@@ -26,7 +30,7 @@ export function TicketMessageThread({ messages }: TicketMessageThreadProps) {
           </div>
         </div>
         <span className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-bold text-muted-foreground">
-          Read-only
+          Conversation history
         </span>
       </div>
 
@@ -43,7 +47,7 @@ export function TicketMessageThread({ messages }: TicketMessageThreadProps) {
             const isClient = message.sender_type === "client";
 
             return (
-              <li key={`${message.created_at}-${index}`}>
+              <li key={message.id ?? `${message.created_at}-${index}`}>
                 <article
                   className={cn(
                     "rounded-2xl border p-4 sm:p-5",
@@ -62,6 +66,7 @@ export function TicketMessageThread({ messages }: TicketMessageThreadProps) {
                   <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 sm:text-base">
                     {message.body}
                   </p>
+                  <AttachmentDownloadList attachments={message.id ? attachmentsByMessageId.get(message.id) ?? [] : []} variant="compact" audience="client" onUnauthorized={onUnauthorized} ariaLabel="Message attachments" className="mt-3" />
                 </article>
               </li>
             );

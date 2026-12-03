@@ -19,7 +19,7 @@ function multipart(entries) {
 }
 
 function setup({ signedIn = true, limited = false, savedRow = saved, saveError = null,
-  target = ticket, deliveryFails = false } = {}) {
+  target = ticket, deliveryFails = false, rpcResult } = {}) {
   const calls = [];
   const afterResponse = [];
   async function deliver(kind, ...args) {
@@ -40,7 +40,7 @@ function setup({ signedIn = true, limited = false, savedRow = saved, saveError =
     "@/lib/supabase-server": { getSupabaseServerClient: () => ({
       rpc(name, args) {
         calls.push([name, args]);
-        return { maybeSingle: async () => ({ data: savedRow, error: saveError }) };
+        return { maybeSingle: async () => rpcResult ? rpcResult(name, args) : ({ data: savedRow, error: saveError }) };
       },
       from(table) {
         assert.equal(table, "tickets");
@@ -73,6 +73,60 @@ function setup({ signedIn = true, limited = false, savedRow = saved, saveError =
     admin: loadTs("app/api/admin/tickets/[ticketNumber]/messages/route.ts", mocks).POST,
   };
 }
+
+test("idempotent replay forwards the key and does not repeat notification delivery", async () => {
+  const api = setup({ savedRow: { ...saved, replayed: true } });
+  const request = json({ body: "Hello" });
+  const key = "565fa917-be6e-4ddd-a0c8-def4628aeb6e";
+  request.headers.set("Idempotency-Key", key);
+  const response = await api.client(request, context());
+  assert.equal(response.status, 201);
+  assert.equal((await response.json()).data.id, saved.id);
+  assert.equal(api.calls.find(([name]) => name === "create_client_ticket_reply")[1].p_request_id, key);
+  assert.equal(api.calls.some(([name]) => name === "inbox"), false);
+  assert.equal(api.afterResponse.length, 0);
+});
+
+test("invalid idempotency keys and mismatched reused bodies are rejected", async () => {
+  const api = setup();
+  const request = json({ body: "Hello" });
+  request.headers.set("Idempotency-Key", "invalid");
+  assert.equal((await api.client(request, context())).status, 400);
+  assert.equal(api.calls.length, 0);
+  const mismatch = setup({ saveError: { code: "VR409" } });
+  assert.equal((await mismatch.client(json({ body: "Different" }), context())).status, 400);
+  assert.equal(mismatch.afterResponse.length, 0);
+});
+
+test("lost database response after commit preserves one reply and inbox entry through retry", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const committed = new Map();
+  const inbox = [];
+  const key = "565fa917-be6e-4ddd-a0c8-def4628aeb6e";
+  const api = setup({ rpcResult: (_name, args) => {
+    const existing = committed.get(args.p_request_id);
+    if (existing) return { data: { ...existing, replayed: true }, error: null };
+    // Model the database transaction committing, followed by transport failure.
+    // The SQL regression verifies the real trigger creates this inbox entry.
+    committed.set(args.p_request_id, saved);
+    inbox.push({ ticket_id: saved.ticket_id, message: `Client replied to ${ticketNumber}.` });
+    return { data: null, error: new Error("Database response lost after commit") };
+  } });
+  function request() {
+    const req = json({ body: "Hello" });
+    req.headers.set("Idempotency-Key", key);
+    return req;
+  }
+  assert.equal((await api.client(request(), context())).status, 500);
+  assert.equal(inbox.length, 1, "inbox exists before any successful API response");
+  const retry = await api.client(request(), context());
+  assert.equal(retry.status, 201);
+  assert.equal((await retry.json()).data.id, saved.id);
+  assert.equal(committed.size, 1);
+  assert.equal(inbox.length, 1);
+  assert.equal(api.calls.some(([name]) => name === "inbox"), false, "API must not create another entry");
+  assert.equal(api.afterResponse.length, 0, "replay does not promise guaranteed email delivery");
+});
 
 test("missing sessions and malformed ticket numbers stop both routes before any database calls", async () => {
   for (const signedIn of [false, true]) {
@@ -163,7 +217,7 @@ test("saved replies notify the correct recipients once, even if another delivery
     assert.deepEqual(api.calls, [
       ["limit", "reply-quota", owner],
       ["create_client_ticket_reply", { p_ticket_number: ticketNumber, p_email: owner, p_body: "Hello" }],
-      ["inbox", { ticketId: ticket.id, ticketNumber }], ["alert", ticketNumber],
+      ["alert", ticketNumber],
     ]);
     api.calls.length = 0;
     const admin = await api.admin(multipart([["body", "  Hello\n"]]), context());
