@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { AttachmentDownloadList, groupTicketAttachments } from "@/features/ticket-attachments";
+import { TicketReplyForm } from "./ticket-reply-form";
 import { ArrowLeft, CalendarDays, FileText, Paperclip, UserRound } from "lucide-react";
 import type { ClientTicketDetail } from "@/features/client-ticket/schemas/ticket-detail";
 import {
-  formatFileSize,
   formatTicketDate,
   formatUserType,
 } from "@/features/client-ticket/utils/format";
@@ -14,9 +15,12 @@ import { TicketMessageThread } from "@/features/client-ticket/components/ticket-
 
 type TicketDetailViewProps = {
   ticket: ClientTicketDetail;
+  onReplySent: () => Promise<void>;
 };
 
-export function TicketDetailView({ ticket }: TicketDetailViewProps) {
+export function TicketDetailView({ ticket, onReplySent }: TicketDetailViewProps) {
+  const messageIds = new Set(ticket.messages.flatMap((message) => message.id ? [message.id] : []));
+  const { submissionAttachments } = groupTicketAttachments(ticket.attachments, messageIds);
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
       <Link
@@ -120,30 +124,13 @@ export function TicketDetailView({ ticket }: TicketDetailViewProps) {
                 </h2>
               </div>
 
-              {ticket.attachments.length === 0 ? (
-                <p className="mt-4 text-sm leading-6 text-muted-foreground">
-                  No attachments were included with this ticket.
-                </p>
-              ) : (
-                <ul className="mt-4 space-y-3">
-                  {ticket.attachments.map((attachment, index) => (
-                    <li
-                      key={`${attachment.file_name}-${index}`}
-                      className="min-w-0 rounded-xl border border-border bg-muted/50 p-3"
-                    >
-                      <p className="break-all text-sm font-semibold">{attachment.file_name}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {attachment.file_type} · {formatFileSize(attachment.file_size)}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <AttachmentDownloadList attachments={submissionAttachments} audience="client" ariaLabel="Ticket attachments" emptyMessage="No attachments were included with this ticket." className="mt-4" />
             </section>
           </aside>
         </div>
 
-        <TicketMessageThread messages={ticket.messages} />
+        <TicketMessageThread messages={ticket.messages} attachments={ticket.attachments} />
+        <TicketReplyForm ticketNumber={ticket.ticket_number} closed={ticket.status === "closed"} onSent={onReplySent} />
       </article>
     </main>
   );

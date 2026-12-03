@@ -32,6 +32,47 @@ const { MULTIPLE_FILES_ERROR } = loadTs(
 
 const originalFetch = global.fetch;
 
+test("client verification link is local to a failed download and clears on success", async () => {
+  const slots = [];
+  let cursor = 0;
+  const { AttachmentDownloadControl } = loadTs("features/ticket-attachments/components/AttachmentDownloadControl.tsx", {
+    react: {
+      ...React,
+      useEffect() {},
+      useState(initial) {
+        const index = cursor++;
+        if (!(index in slots)) slots[index] = initial;
+        return [slots[index], (next) => { slots[index] = typeof next === "function" ? next(slots[index]) : next; }];
+      },
+      useRef(initial) {
+        const index = cursor++;
+        if (!(index in slots)) slots[index] = { current: initial };
+        return slots[index];
+      },
+    },
+  });
+  function render() {
+    cursor = 0;
+    return AttachmentDownloadControl({ audience: "client", signedUrlTtlMs: 0,
+      attachment: { id: ATTACHMENT_ID, file_name: "file.pdf", file_type: "application/pdf", file_size: 10 } });
+  }
+  function nodes(node) {
+    if (!node || typeof node !== "object") return [];
+    return [node, ...[node.props?.children].flat(Infinity).flatMap(nodes)];
+  }
+  global.fetch = async () => new Response(null, { status: 401 });
+  await nodes(render()).find((node) => node.type === "button").props.onClick();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(nodes(render()).some((node) => node.props?.href === "/verify"));
+  global.fetch = async () => new Response(JSON.stringify({ data: {
+    id: ATTACHMENT_ID, url: "https://storage.example/file", file_name: "file.pdf", file_type: "application/pdf", file_size: 10,
+  } }));
+  await nodes(render()).find((node) => node.type === "button").props.onClick();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(nodes(render()).some((node) => node.props?.href === "/verify"), false);
+  assert.ok(nodes(render()).some((node) => node.props?.href === "https://storage.example/file"));
+});
+
 afterEach(() => {
   global.fetch = originalFetch;
 });

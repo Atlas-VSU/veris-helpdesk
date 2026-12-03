@@ -14,12 +14,12 @@ type ClientTicketPageProps = {
 };
 
 export function ClientTicketPage({ ticketNumber }: ClientTicketPageProps) {
-  const { state, retry } = useClientTicketDetail(ticketNumber);
+  const { state, retry, refresh } = useClientTicketDetail(ticketNumber);
 
   if (state.kind === "loading") return <TicketDetailLoading />;
   if (state.kind === "unauthorized") return <TicketVerificationRequired />;
   if (state.kind === "unavailable") return <TicketUnavailable />;
   if (state.kind === "error") return <TicketLoadError reason={state.reason} onRetry={retry} />;
 
-  return <TicketDetailView ticket={state.ticket} />;
+  return <TicketDetailView key={ticketNumber} ticket={state.ticket} onReplySent={refresh} />;
 }

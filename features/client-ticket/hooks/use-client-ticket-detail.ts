@@ -60,5 +60,10 @@ export function useClientTicketDetail(ticketNumber: string) {
     setRequestVersion((version) => version + 1);
   }, []);
 
-  return { state, retry };
+  const refresh = async () => {
+    const ticket = await fetchClientTicketDetail(ticketNumber);
+    setState({ kind: "ready", ticket });
+  };
+
+  return { state, retry, refresh };
 }
