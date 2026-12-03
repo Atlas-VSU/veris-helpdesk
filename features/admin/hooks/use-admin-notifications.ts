@@ -29,6 +29,7 @@ export function useAdminNotifications() {
   const [requestVersion, setRequestVersion] = useState(0);
   const hasLoadedOnceRef = useRef(false);
   const mountedRef = useRef(true);
+  const notificationListRevisionRef = useRef(0);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -47,6 +48,7 @@ export function useAdminNotifications() {
   useEffect(() => {
     const controller = new AbortController();
     let isCurrentRequest = true;
+    const requestRevision = notificationListRevisionRef.current;
 
     if (hasLoadedOnceRef.current) {
       setState((prev) =>
@@ -58,7 +60,12 @@ export function useAdminNotifications() {
 
     fetchAdminNotifications(controller.signal)
       .then((notifications) => {
-        if (!isCurrentRequest) return;
+        if (
+          !isCurrentRequest ||
+          requestRevision !== notificationListRevisionRef.current
+        ) {
+          return;
+        }
         hasLoadedOnceRef.current = true;
         setActionError(null);
         setState({ kind: "ready", notifications, isRefreshing: false });
@@ -66,6 +73,7 @@ export function useAdminNotifications() {
       .catch((error: unknown) => {
         if (
           !isCurrentRequest ||
+          requestRevision !== notificationListRevisionRef.current ||
           (error instanceof Error && error.name === "AbortError")
         ) {
           return;
@@ -122,10 +130,12 @@ export function useAdminNotifications() {
         const updated = await markNotificationAsRead(notificationId);
         if (!mountedRef.current) return;
 
+        notificationListRevisionRef.current += 1;
         setState((prev) => {
           if (prev.kind !== "ready") return prev;
           return {
             ...prev,
+            isRefreshing: false,
             notifications: prev.notifications.map((item) =>
               item.id === updated.id ? updated : item,
             ),
@@ -140,10 +150,12 @@ export function useAdminNotifications() {
             return;
           }
           if (error.kind === "not_found") {
+            notificationListRevisionRef.current += 1;
             setState((prev) => {
               if (prev.kind !== "ready") return prev;
               return {
                 ...prev,
+                isRefreshing: false,
                 notifications: prev.notifications.filter(
                   (item) => item.id !== notificationId,
                 ),
@@ -187,10 +199,12 @@ export function useAdminNotifications() {
         await deleteNotificationById(notificationId);
         if (!mountedRef.current) return;
 
+        notificationListRevisionRef.current += 1;
         setState((prev) => {
           if (prev.kind !== "ready") return prev;
           return {
             ...prev,
+            isRefreshing: false,
             notifications: prev.notifications.filter(
               (item) => item.id !== notificationId,
             ),
@@ -205,10 +219,12 @@ export function useAdminNotifications() {
             return;
           }
           if (error.kind === "not_found") {
+            notificationListRevisionRef.current += 1;
             setState((prev) => {
               if (prev.kind !== "ready") return prev;
               return {
                 ...prev,
+                isRefreshing: false,
                 notifications: prev.notifications.filter(
                   (item) => item.id !== notificationId,
                 ),
