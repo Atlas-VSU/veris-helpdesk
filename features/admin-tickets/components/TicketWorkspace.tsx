@@ -8,6 +8,8 @@ import { loadTicket, WorkspaceError } from "../services/workspace";
 import { StatusBadge } from "./StatusBadge";
 import { PriorityBadge } from "./PriorityBadge";
 
+import { AttachmentDownloadList, groupTicketAttachments } from "@/features/ticket-attachments";
+
 export function TicketWorkspace({ number }: { number: string }) {
   const router = useRouter();
   const [ticket, setTicket] = useState<ClientTicketDetail | null>(null);
@@ -25,6 +27,8 @@ export function TicketWorkspace({ number }: { number: string }) {
     return () => controller.abort();
   }, [number, attempt, router]);
 
+  const files = groupTicketAttachments(ticket?.attachments ?? []);
+  const downloads = { audience: "admin" as const, onUnauthorized: () => router.replace("/admin/login") };
   return <main className="mx-auto max-w-5xl space-y-6 p-6">
     <Link href="/admin/tickets" className="text-sm underline">Back to tickets</Link>
     {error && <div role="alert">{error} <button className="underline" onClick={() => { setError(""); setAttempt(n => n + 1); }}>Retry</button></div>}
@@ -39,6 +43,20 @@ export function TicketWorkspace({ number }: { number: string }) {
         <h2 className="font-semibold">Original request</h2>
         <p className="break-words text-sm">{ticket.full_name} · {ticket.email}</p>
         <p className="whitespace-pre-wrap break-words">{ticket.description}</p>
+        <AttachmentDownloadList {...downloads} attachments={files.submissionAttachments} ariaLabel="Original attachments" />
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-xl font-semibold">Conversation</h2>
+        {!ticket.messages.length && <p className="text-muted-foreground">No replies yet.</p>}
+        <ol className="space-y-3">{ticket.messages.map((message, index) =>
+          <li key={message.id ?? index} className="space-y-2 rounded-lg border p-4">
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <strong>{message.sender_type === "admin" ? "Support team" : ticket.full_name}</strong>
+              <time dateTime={message.created_at}>{new Date(message.created_at).toLocaleString()}</time>
+            </div>
+            <p className="whitespace-pre-wrap break-words">{message.body}</p>
+            <AttachmentDownloadList {...downloads} variant="compact" attachments={files.attachmentsByMessageId.get(message.id ?? "") ?? []} />
+          </li>)}</ol>
       </section>
     </>}
   </main>;
