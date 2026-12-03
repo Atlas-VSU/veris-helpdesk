@@ -41,7 +41,7 @@ const KNOWN_TICKETS = [
     subject: "First ticket",
     full_name: "Alice Santos",
     service: "Billing",
-    priority: "low",
+    priority: "urgent",
     status: "closed",
     created_at: "2026-11-20T08:00:00Z",
   },
@@ -115,7 +115,13 @@ const NOTIFICATION_ID_3 = "70165ed7-7cdf-4de9-a64f-9368a30b1240";
 function computeCountsRow(dataset) {
   return {
     total_tickets: dataset.length,
-    urgent_tickets: dataset.filter((row) => row.priority === "urgent").length,
+    urgent_tickets: dataset.filter(
+      (row) =>
+        row.priority === "urgent" &&
+        ["new", "open", "in_progress", "waiting_for_client"].includes(
+          row.status,
+        ),
+    ).length,
     new_count: dataset.filter((row) => row.status === "new").length,
     open_count: dataset.filter((row) => row.status === "open").length,
     in_progress_count: dataset.filter((row) => row.status === "in_progress")
@@ -187,6 +193,7 @@ test("TicketOverviewContent displays accurate totals, urgent count, status break
 
   assert.match(html, /data-testid="metric-total-tickets"[^>]*>7</);
   assert.match(html, /data-testid="metric-urgent-tickets"[^>]*>2</);
+  assert.match(html, /Needs immediate attention/);
 
   const expectedStatusCounts = {
     new: 1,
@@ -338,6 +345,8 @@ test("Empty, loading, failure, and unauthorized states render distinct UI for ti
 
   assert.match(emptyTicketsHtml, /data-testid="recent-tickets-empty"/);
   assert.match(emptyTicketsHtml, /No tickets submitted yet/);
+  assert.match(emptyTicketsHtml, /No urgent tickets right now/);
+  assert.doesNotMatch(emptyTicketsHtml, /Needs immediate attention/);
   assert.doesNotMatch(emptyTicketsHtml, /role="alert"/);
 
   assert.match(failedTicketsHtml, /role="alert"/);
