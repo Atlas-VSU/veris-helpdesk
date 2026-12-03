@@ -2,19 +2,36 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ClientTicketDetail } from "@/features/client-ticket/schemas/ticket-detail";
-import { loadTicket, WorkspaceError } from "../services/workspace";
+import { loadTicket, updateTicket, WorkspaceError } from "../services/workspace";
 import { StatusBadge } from "./StatusBadge";
 import { PriorityBadge } from "./PriorityBadge";
 
 import { AttachmentDownloadList, groupTicketAttachments } from "@/features/ticket-attachments";
+
+import { TriageControls } from "./TriageControls";
 
 export function TicketWorkspace({ number }: { number: string }) {
   const router = useRouter();
   const [ticket, setTicket] = useState<ClientTicketDetail | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState("");
+  const locked = useRef(false);
+  const [busy, setBusy] = useState(false);
+  async function runAction(action: () => Promise<void>, report: (message: string) => void) {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    try { await action(); }
+    catch (cause) {
+      if (cause instanceof WorkspaceError && cause.status === 401) router.replace("/admin/login");
+      else report(cause instanceof Error ? cause.message : "The request failed.");
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
   useEffect(() => {
     const controller = new AbortController();
     loadTicket(number, controller.signal).then(data => {
@@ -45,6 +62,10 @@ export function TicketWorkspace({ number }: { number: string }) {
         <p className="whitespace-pre-wrap break-words">{ticket.description}</p>
         <AttachmentDownloadList {...downloads} attachments={files.submissionAttachments} ariaLabel="Original attachments" />
       </section>
+      <TriageControls ticket={ticket} busy={busy} save={(patch, report) => runAction(async () => {
+        const updated = await updateTicket(number, patch);
+        setTicket(current => current && { ...current, ...updated });
+      }, report)} />
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Conversation</h2>
         {!ticket.messages.length && <p className="text-muted-foreground">No replies yet.</p>}

@@ -19,3 +19,13 @@ export async function loadTicket(number: string, signal?: AbortSignal) {
   const response = await request(number, { signal });
   return clientTicketDetailResponseSchema.parse(await response.json()).data;
 }
+
+export type Triage = Pick<import("@/types/database").Ticket, "service" | "priority" | "status">;
+
+export async function updateTicket(number: string, patch: Partial<Triage>): Promise<Triage> {
+  const response = await request(number, {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch),
+  });
+  const { service, status, priority } = (await response.json()).data;
+  return { service, status, priority };
+}
