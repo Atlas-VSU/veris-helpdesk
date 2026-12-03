@@ -1,12 +1,12 @@
 // features/admin-tickets/components/TicketsView.tsx
 // Client component that owns filter + pagination state,
-// fetches from the API (falling back to mock data during development),
-// and wires everything together.
+// fetches live ticket data from GET /api/admin/tickets,
+// and wires loading, empty, and error states together.
 
 "use client";
 
-import { useEffect } from "react";
-import { Download, Plus } from "lucide-react";
+import { useCallback, useEffect } from "react";
+import { AlertCircle, Inbox, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TicketFiltersBar } from "./TicketFiltersBar";
 import { TicketTable } from "./TicketTable";
@@ -14,19 +14,30 @@ import { TicketPagination } from "./TicketPagination";
 import { useTickets } from "../hooks/useTickets";
 import { useFilters } from "../hooks/useFilters";
 import { usePagination } from "../hooks/usePagination";
-import { DEFAULT_FILTERS, PAGE_SIZE } from "../constants";
+import { DEFAULT_FILTERS, PAGE_SIZE, hasActiveFilters } from "../constants";
 import type { FilterState } from "../constants";
 
 export function TicketsView() {
   const { tickets, total, isLoading, error, fetchTickets } = useTickets({
     pageSize: PAGE_SIZE,
   });
-  const { filters, handleFilterChange, handleClear: handleClearFilters } = useFilters(DEFAULT_FILTERS);
+  const { filters, handleFilterChange, handleClear: handleClearFilters } =
+    useFilters(DEFAULT_FILTERS);
   const { page, handlePageChange, resetPage } = usePagination({
     initialPage: 1,
     pageSize: PAGE_SIZE,
     total,
   });
+
+  const loadCurrentTickets = useCallback(() => {
+    void fetchTickets({
+      q: filters.q.trim() || undefined,
+      status: filters.status || undefined,
+      priority: filters.priority || undefined,
+      page,
+      pageSize: PAGE_SIZE,
+    });
+  }, [filters, page, fetchTickets]);
 
   const onFilterChange = (next: Partial<FilterState>) => {
     handleFilterChange(next);
@@ -38,16 +49,14 @@ export function TicketsView() {
     resetPage();
   };
 
-  // Fetch tickets when filters or page changes
   useEffect(() => {
-    fetchTickets({
-      q: filters.q || undefined,
-      status: filters.status || undefined,
-      priority: filters.priority || undefined,
-      page,
-      pageSize: PAGE_SIZE,
-    });
-  }, [filters, page, fetchTickets]);
+    loadCurrentTickets();
+  }, [loadCurrentTickets]);
+
+  const showInitialLoading = isLoading && tickets.length === 0;
+  const showErrorState = !isLoading && Boolean(error);
+  const showEmptyState = !isLoading && !error && tickets.length === 0;
+  const filtersApplied = hasActiveFilters(filters);
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -61,17 +70,6 @@ export function TicketsView() {
             <p className="mt-0.5 text-sm text-muted-foreground">
               View, filter, and manage all support requests.
             </p>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {/* <Button variant="outline" size="sm" className="gap-1.5">
-              <Download className="size-4" />
-              Export
-            </Button>
-            <Button size="sm" className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90">
-              <Plus className="size-4" />
-              New Ticket
-            </Button> */}
           </div>
         </div>
 
@@ -92,31 +90,92 @@ export function TicketsView() {
         aria-busy={isLoading}
         aria-label="Ticket list"
       >
-        {error && (
-          <div
-            role="alert"
-            className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
-          >
-            {error}
+        {showInitialLoading && (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card px-6 py-16 text-center shadow-soft">
+            <Loader2
+              aria-hidden="true"
+              className="size-6 animate-spin text-primary"
+            />
+            <p className="mt-3 text-sm font-medium text-muted-foreground">
+              Loading tickets...
+            </p>
           </div>
         )}
 
-        <div
-          className={
-            isLoading ? "opacity-60 pointer-events-none transition-opacity duration-normal" : ""
-          }
-        >
-          <TicketTable tickets={tickets} />
-        </div>
+        {showErrorState && (
+          <div
+            role="alert"
+            className="flex flex-col items-center justify-center rounded-xl border border-destructive/30 bg-destructive/10 px-6 py-12 text-center"
+          >
+            <AlertCircle
+              aria-hidden="true"
+              className="size-6 text-destructive"
+            />
+            <p className="mt-3 text-sm font-semibold text-destructive">
+              {error}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={loadCurrentTickets}
+              className="mt-4"
+            >
+              Try again
+            </Button>
+          </div>
+        )}
 
-        <div className="mt-6 pb-8">
-          <TicketPagination
-            page={page}
-            pageSize={PAGE_SIZE}
-            total={total}
-            onPageChange={handlePageChange}
-          />
-        </div>
+        {showEmptyState && (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card px-6 py-16 text-center shadow-soft">
+            <Inbox
+              aria-hidden="true"
+              className="size-8 text-muted-foreground"
+            />
+            <h2 className="mt-3 font-serif text-lg font-semibold text-foreground">
+              No tickets found
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {filtersApplied
+                ? "Try adjusting your search or filter criteria."
+                : "There are no support tickets to display yet."}
+            </p>
+            {filtersApplied && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onClearFilters}
+                className="mt-4"
+              >
+                Clear filters
+              </Button>
+            )}
+          </div>
+        )}
+
+        {!showInitialLoading && !showErrorState && tickets.length > 0 && (
+          <>
+            <div
+              className={
+                isLoading
+                  ? "opacity-60 pointer-events-none transition-opacity duration-normal"
+                  : ""
+              }
+            >
+              <TicketTable tickets={tickets} />
+            </div>
+
+            <div className="mt-6 pb-8">
+              <TicketPagination
+                page={page}
+                pageSize={PAGE_SIZE}
+                total={total}
+                onPageChange={handlePageChange}
+              />
+            </div>
+          </>
+        )}
       </main>
     </div>
   );
