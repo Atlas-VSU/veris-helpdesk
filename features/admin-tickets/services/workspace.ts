@@ -29,3 +29,10 @@ export async function updateTicket(number: string, patch: Partial<Triage>): Prom
   const { service, status, priority } = (await response.json()).data;
   return { service, status, priority };
 }
+
+export async function sendReply(number: string, body: string, file: File | null) {
+  const form = new FormData();
+  form.set("body", body);
+  if (file) form.set("attachment", file);
+  await request(number, { method: "POST", body: form }, "/messages");
+}

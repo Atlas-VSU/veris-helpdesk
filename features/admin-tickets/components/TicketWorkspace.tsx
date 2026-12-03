@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { ClientTicketDetail } from "@/features/client-ticket/schemas/ticket-detail";
-import { loadTicket, updateTicket, WorkspaceError } from "../services/workspace";
+import { loadTicket, sendReply, updateTicket, WorkspaceError } from "../services/workspace";
 import { StatusBadge } from "./StatusBadge";
 import { PriorityBadge } from "./PriorityBadge";
 
 import { AttachmentDownloadList, groupTicketAttachments } from "@/features/ticket-attachments";
 
+import { ReplyComposer } from "./ReplyComposer";
 import { TriageControls } from "./TriageControls";
 
 export function TicketWorkspace({ number }: { number: string }) {
@@ -79,6 +80,9 @@ export function TicketWorkspace({ number }: { number: string }) {
             <AttachmentDownloadList {...downloads} variant="compact" attachments={files.attachmentsByMessageId.get(message.id ?? "") ?? []} />
           </li>)}</ol>
       </section>
+      <ReplyComposer busy={busy} closed={ticket.status === "closed"} runAction={runAction}
+        send={(body, file) => sendReply(number, body, file)}
+        refresh={async () => setTicket(await loadTicket(number))} />
     </>}
   </main>;
 }
