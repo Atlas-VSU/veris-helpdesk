@@ -13,7 +13,7 @@ export const notificationReadInputSchema = z
 
 export const adminNotificationSchema = z.object({
   id: notificationIdSchema,
-  message: z.string().min(1),
+  message: z.string(),
   is_read: z.boolean(),
   created_at: z.string().datetime({ offset: true }),
   ticket_number: ticketNumberSchema.nullable(),
