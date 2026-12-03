@@ -15,7 +15,7 @@ const KNOWN_TICKETS = [
     email: "alice@example.com",
     description: "Sensitive description that should not be selected",
     service: "Billing",
-    priority: "low",
+    priority: "urgent",
     status: "closed",
     created_at: "2026-11-20T08:00:00Z",
   },
@@ -107,7 +107,13 @@ const EXPECTED_RECENT_COLUMNS = [
 function computeCountsRow(dataset) {
   return {
     total_tickets: dataset.length,
-    urgent_tickets: dataset.filter((row) => row.priority === "urgent").length,
+    urgent_tickets: dataset.filter(
+      (row) =>
+        row.priority === "urgent" &&
+        ["new", "open", "in_progress", "waiting_for_client"].includes(
+          row.status,
+        ),
+    ).length,
     new_count: dataset.filter((row) => row.status === "new").length,
     open_count: dataset.filter((row) => row.status === "open").length,
     in_progress_count: dataset.filter((row) => row.status === "in_progress")

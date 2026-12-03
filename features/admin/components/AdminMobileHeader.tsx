@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Drawer,
@@ -43,9 +43,9 @@ export function AdminMobileHeader() {
           <Menu aria-hidden="true" className="size-5" />
         </DrawerTrigger>
 
-        <DrawerContent className="max-h-[85vh] rounded-t-[1.75rem] border border-border bg-card px-6 pb-8 pt-3 shadow-float">
-          <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-muted-foreground/20" />
-          <DrawerHeader className="border-b border-border p-0 pb-4 text-left">
+        <DrawerContent className="max-h-[85dvh] rounded-t-[1.75rem] border border-border bg-card px-6 pb-6 pt-3 shadow-float">
+          <div className="mx-auto mb-3 h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/20" />
+          <DrawerHeader className="flex shrink-0 flex-row items-center justify-between border-b border-border p-0 pb-4 text-left">
             <DrawerTitle className="flex items-center gap-3">
               <Avatar className="size-9">
                 <AvatarImage src="/veris-icon.png" alt="VERIS logo" />
@@ -62,9 +62,20 @@ export function AdminMobileHeader() {
                 </span>
               </div>
             </DrawerTitle>
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              aria-label="Close admin menu"
+              className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <X aria-hidden="true" className="size-5" />
+            </button>
           </DrawerHeader>
 
-          <nav aria-label="Admin mobile navigation" className="mt-4 flex flex-col gap-1">
+          <nav
+            aria-label="Admin mobile navigation"
+            className="min-h-0 flex-1 overflow-y-auto py-3 flex flex-col gap-1"
+          >
             {ADMIN_NAV_ITEMS.map((item) => {
               const active = item.match(pathname);
               const Icon = item.icon;
@@ -95,8 +106,11 @@ export function AdminMobileHeader() {
             })}
           </nav>
 
-          <div className="mt-6 border-t border-border pt-4">
-            <AdminLogoutButton onLogoutSuccess={() => setIsOpen(false)} />
+          <div className="shrink-0 space-y-1 border-t border-border pt-3">
+            <AdminLogoutButton
+              className="rounded-xl px-3.5"
+              onLogoutSuccess={() => setIsOpen(false)}
+            />
           </div>
         </DrawerContent>
       </Drawer>
