@@ -10,7 +10,7 @@ export const navigationItems: NavigationItem[] = [
     isCurrent: (pathname) => pathname === "/",
   },
   {
-    href: "/verify",
+    href: "/tickets",
     label: "My Tickets",
     icon: Tickets,
     isCurrent: (pathname) =>

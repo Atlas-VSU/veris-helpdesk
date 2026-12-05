@@ -16,13 +16,13 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { TicketStatus, TicketPriority } from "../types";
+import type { TicketStatus, TicketPriority, TicketService } from "../types";
 import {
   STATUS_OPTIONS,
   PRIORITY_OPTIONS,
+  SERVICE_FILTER_OPTIONS,
   ALL_VALUE,
   hasActiveFilters,
-  type FilterState,
 } from "../constants";
 
 import type { TicketFiltersBarProps } from "../types/props";
@@ -99,6 +99,33 @@ export function TicketFiltersBar({ filters, onChange, onClear }: TicketFiltersBa
           <SelectContent>
             <SelectItem value={ALL_VALUE}>All priorities</SelectItem>
             {PRIORITY_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        {/* Service filter */}
+        <Select
+          value={filters.service || null}
+          onValueChange={(v: string | null) =>
+            onChange({ service: !v || v === ALL_VALUE ? "" : (v as TicketService) })
+          }
+        >
+          <SelectTrigger
+            id="filter-service"
+            aria-label="Filter by service"
+            className={cn(
+              "h-9 min-w-[150px] bg-card text-sm",
+              filters.service && "border-primary text-primary font-medium"
+            )}
+          >
+            <SelectValue placeholder="All services" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL_VALUE}>All services</SelectItem>
+            {SERVICE_FILTER_OPTIONS.map((o) => (
               <SelectItem key={o.value} value={o.value}>
                 {o.label}
               </SelectItem>

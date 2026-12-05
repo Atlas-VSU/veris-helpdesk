@@ -217,7 +217,7 @@ test("saved replies notify the correct recipients once, even if another delivery
     assert.deepEqual(api.calls, [
       ["limit", "reply-quota", owner],
       ["create_client_ticket_reply", { p_ticket_number: ticketNumber, p_email: owner, p_body: "Hello" }],
-      ["alert", ticketNumber],
+      ["alert", ticketNumber, "Hello"],
     ]);
     api.calls.length = 0;
     const admin = await api.admin(multipart([["body", "  Hello\n"]]), context());
@@ -227,7 +227,7 @@ test("saved replies notify the correct recipients once, even if another delivery
     await api.afterResponse.shift()();
     assert.deepEqual(api.calls, [
       ["lookup", ticketNumber], ["adminSave", { body: "Hello", file: null, ticketId: ticket.id, adminId: "admin-id" }],
-      ["notice", owner, ticketNumber],
+      ["notice", owner, ticketNumber, "Hello"],
     ]);
   }
 });

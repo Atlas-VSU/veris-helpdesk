@@ -395,8 +395,8 @@ paths:
       operationId: adminListTickets
       description: >
         Results are sorted newest first. The q parameter matches subject and
-        ticket_number case-insensitively. Status and priority filters can be
-        combined. page defaults to 1 and pageSize defaults to 10; pageSize has
+        ticket_number case-insensitively. Status, priority, and service filters
+        can be combined. page defaults to 1 and pageSize defaults to 10; pageSize has
         a maximum of 50. Out-of-range values return 400, and an invalid
         priority value returns 400.
       security:
@@ -412,6 +412,13 @@ paths:
           required: false
           schema:
             $ref: "#/components/schemas/Priority"
+        - name: service
+          in: query
+          required: false
+          description: Exact match on the ticket's service. Any other value returns 400.
+          schema:
+            type: string
+            enum: [Billing, Technical Support, General Inquiry]
         - name: q
           in: query
           required: false
@@ -495,6 +502,9 @@ paths:
         For the Request info action, set `status` to `waiting_for_client`.
         Explanatory messages use
         `POST /api/admin/tickets/{ticketNumber}/messages`.
+        When `status` changes to `resolved` or `closed`, the client is emailed
+        after the response is sent. Setting a status the ticket already has
+        sends no email, and an email failure does not undo the update.
       security:
         - adminSession: []
       requestBody:
@@ -766,7 +776,7 @@ components:
     ClientSessionCookie:
       description: >
         JWT cookie named client_session; httpOnly, secure in production,
-        sameSite=lax, valid for 2 hours.
+        sameSite=lax, valid for 7 days.
       schema:
         type: string
   parameters:

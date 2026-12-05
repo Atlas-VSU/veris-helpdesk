@@ -86,6 +86,9 @@ export function TicketTable({ tickets }: TicketTableProps) {
               <TableHead className="pr-6 text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Updated
               </TableHead>
+              <TableHead className="w-12 pr-4">
+                <span className="sr-only">Actions</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

@@ -72,17 +72,17 @@ test("DesktopNavigation removes Admin Login and promotes Submit Ticket as primar
   assert.doesNotMatch(html, /Admin Login/i);
 
   assert.match(html, /href="\/"[^>]*aria-current="page"[^>]*>Home<\/a>/);
-  assert.match(html, /href="\/verify"[^>]*>My Tickets<\/a>/);
+  assert.match(html, /href="\/tickets"[^>]*>My Tickets<\/a>/);
   assert.match(html, /href="\/faq"[^>]*>FAQ<\/a>/);
   assert.match(html, /href="\/submit-ticket"[^>]*>[\s\S]*Submit Ticket<\/a>/);
 });
 
 test("DesktopNavigation marks My Tickets, FAQ, and Submit Ticket active on their respective routes", () => {
   const verifyHtml = renderDesktopNav("/verify");
-  assert.match(verifyHtml, /href="\/verify"[^>]*aria-current="page"[^>]*>My Tickets<\/a>/);
+  assert.match(verifyHtml, /href="\/tickets"[^>]*aria-current="page"[^>]*>My Tickets<\/a>/);
 
   const ticketsHtml = renderDesktopNav("/tickets/VRS-001");
-  assert.match(ticketsHtml, /href="\/verify"[^>]*aria-current="page"[^>]*>My Tickets<\/a>/);
+  assert.match(ticketsHtml, /href="\/tickets"[^>]*aria-current="page"[^>]*>My Tickets<\/a>/);
 
   const faqHtml = renderDesktopNav("/faq");
   assert.match(faqHtml, /href="\/faq"[^>]*aria-current="page"[^>]*>FAQ<\/a>/);
@@ -98,7 +98,7 @@ test("MobileDrawer omits Admin Login and renders client navigation with Submit T
   assert.doesNotMatch(html, /Admin Login/i);
 
   assert.match(html, /href="\/"[^>]*>[\s\S]*Home<\/a>/);
-  assert.match(html, /href="\/verify"[^>]*>[\s\S]*My Tickets<\/a>/);
+  assert.match(html, /href="\/tickets"[^>]*>[\s\S]*My Tickets<\/a>/);
   assert.match(html, /href="\/faq"[^>]*aria-current="page"[^>]*>[\s\S]*FAQ<\/a>/);
   assert.match(html, /href="\/submit-ticket"[^>]*>[\s\S]*Submit Ticket<\/a>/);
 });

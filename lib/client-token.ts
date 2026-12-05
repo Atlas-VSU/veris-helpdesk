@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken";
 
 export const CLIENT_COOKIE_NAME = "client_session";
-export const CLIENT_SESSION_SECONDS = 60 * 60 * 2; // 2 hours
+export const CLIENT_SESSION_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();

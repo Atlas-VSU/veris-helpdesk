@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Loader2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +19,7 @@ import type {
 } from "@/features/submit-ticket/types/types";
 import { FieldWithLabel, FileUploadField } from "@/features/submit-ticket/components/form-fields";
 import { TurnstileWidget } from "@/features/submit-ticket/components/turnstile-widget";
+import { PrivacyPolicyDialog } from "@/features/privacy/components/privacy-policy-dialog";
 import { SERVICE_OPTIONS } from "@/features/tickets/service-options";
 
 const MAX_SUBJECT_LENGTH = 200;
@@ -387,9 +387,7 @@ export function TicketForm({
               />
               <span>
                 I consent to the collection and processing of my data for the purpose of handling this request according to the{" "}
-                <Link className="font-semibold text-primary underline underline-offset-2 hover:text-primary/80" href="/privacy">
-                  Privacy Policy
-                </Link>
+                <PrivacyPolicyDialog />
                 . <span aria-hidden="true" className="text-destructive">*</span>
               </span>
             </label>

@@ -3,13 +3,16 @@
 // Ticket and TicketStatus/TicketPriority align with openapi.yaml schemas.
 
 import type { TicketStatus, TicketPriority, Ticket } from "@/types/database";
+import type { SERVICE_OPTIONS } from "@/features/tickets/service-options";
 
 export type { Ticket, TicketStatus, TicketPriority };
+export type TicketService = (typeof SERVICE_OPTIONS)[number];
 
 /** Query params accepted by GET /api/admin/tickets */
 export type AdminTicketsQuery = {
   status?: TicketStatus;
   priority?: TicketPriority;
+  service?: TicketService;
   q?: string;
   page?: number;
   pageSize?: number;

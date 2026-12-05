@@ -29,7 +29,6 @@ export const privacyPolicy = {
   ],
   contact: {
     label: "Privacy contact details are being confirmed.",
-    actionLabel: "Return to Submit Ticket",
-    href: "/submit-ticket",
+    actionLabel: "Go back",
   },
 } as const;
