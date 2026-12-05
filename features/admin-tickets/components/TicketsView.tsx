@@ -34,6 +34,7 @@ export function TicketsView() {
       q: filters.q.trim() || undefined,
       status: filters.status || undefined,
       priority: filters.priority || undefined,
+      service: filters.service || undefined,
       page,
       pageSize: PAGE_SIZE,
     });

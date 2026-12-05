@@ -24,13 +24,13 @@ test("fetchAdminTickets forwards query params, credentials, and abort signal", a
 
   try {
     const res = await fetchAdminTickets(
-      { status: "open", priority: "high", q: "login", page: 2, pageSize: 10 },
+      { status: "open", priority: "high", service: "Billing", q: "login", page: 2, pageSize: 10 },
       controller.signal,
     );
 
     assert.equal(
       capturedUrl,
-      "/api/admin/tickets?status=open&priority=high&q=login&page=2&pageSize=10",
+      "/api/admin/tickets?status=open&priority=high&service=Billing&q=login&page=2&pageSize=10",
     );
     assert.equal(capturedInit.credentials, "include");
     assert.equal(capturedInit.cache, "no-store");
@@ -79,4 +79,17 @@ test("fetchAdminTickets falls back to HTTP status message on non-JSON error", as
   } finally {
     global.fetch = originalFetch;
   }
+});
+
+test("service counts as an active filter and starts empty", () => {
+  const { DEFAULT_FILTERS, SERVICE_FILTER_OPTIONS, hasActiveFilters } = loadTs(
+    "features/admin-tickets/constants/index.ts",
+  );
+  assert.equal(DEFAULT_FILTERS.service, "");
+  assert.equal(hasActiveFilters(DEFAULT_FILTERS), false);
+  assert.equal(hasActiveFilters({ ...DEFAULT_FILTERS, service: "Billing" }), true);
+  assert.deepEqual(
+    SERVICE_FILTER_OPTIONS.map((option) => option.value),
+    ["Billing", "Technical Support", "General Inquiry"],
+  );
 });

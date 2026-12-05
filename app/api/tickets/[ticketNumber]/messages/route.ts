@@ -48,7 +48,7 @@ export async function POST(request: Request, context: { params: Promise<{ ticket
       // email dispatch belongs here; a lost RPC response cannot lose the inbox.
       after(async () => {
         try {
-          await sendClientReplyAdminAlert(ticketNumber);
+          await sendClientReplyAdminAlert(ticketNumber, data.body);
         } catch (error) {
           console.error("Failed to send client reply alert.", getTicketEmailFailureReason(error));
         }

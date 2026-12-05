@@ -11,6 +11,7 @@ const positiveInteger = z.string().regex(/^[0-9]+$/)
 export const adminTicketsQuerySchema = z.object({
   status: statusEnum.optional(),
   priority: priorityEnum.optional(),
+  service: z.enum(SERVICE_OPTIONS).optional(),
   q: z.string().optional(),
   page: positiveInteger.default(1),
   pageSize: positiveInteger.pipe(z.number().max(50)).default(10),

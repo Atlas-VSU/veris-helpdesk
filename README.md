@@ -226,6 +226,7 @@ supabase db push
    UPSTASH_REDIS_REST_TOKEN=
    GMAIL_USER=                    # sender account for OTP emails
    GMAIL_APP_PASSWORD=            # a Google "app password", not the account password
+   APP_BASE_URL=                  # public site address used for links in emails, e.g. http://localhost:3000
    NEXT_PUBLIC_TURNSTILE_SITE_KEY= # Cloudflare Turnstile site key, safe for the browser
    TURNSTILE_SECRET_KEY=           # Cloudflare Turnstile secret key, server only
 ```

@@ -491,11 +491,12 @@ test("reply email functions use Gmail and the correct recipients", async (t) => 
     GMAIL_APP_PASSWORD: SMTP_PASSWORD,
     ADMIN_NOTIFICATION_EMAIL: ` ${SHARED_MAILBOX} `,
   });
+  setTestEnv(t, { APP_BASE_URL: "https://help.example.com/" });
   const { messages, transports, modules } = mockGmail();
   const { sendAdminReplyNotice, sendClientReplyAdminAlert } = loadTs("lib/ticket-email.ts", modules);
 
-  await sendAdminReplyNotice(SUBMITTER, TICKET_NUMBER);
-  await sendClientReplyAdminAlert(TICKET_NUMBER);
+  await sendAdminReplyNotice(SUBMITTER, TICKET_NUMBER, "Please restart your router.");
+  await sendClientReplyAdminAlert(TICKET_NUMBER, "It still drops every hour.");
 
   assert.deepEqual(messages.map((message) => message.to), [SUBMITTER, SHARED_MAILBOX]);
   for (const message of messages) {
@@ -505,14 +506,72 @@ test("reply email functions use Gmail and the correct recipients", async (t) => 
     assert.equal(message.attachments, undefined);
   }
   assert.match(messages[0].text, /The helpdesk replied/);
+  assert.ok(messages[0].text.includes("Please restart your router."));
+  assert.ok(messages[0].text.includes(`https://help.example.com/tickets/${TICKET_NUMBER}`));
   assert.match(messages[1].text, /The client replied/);
+  assert.ok(messages[1].text.includes("It still drops every hour."));
+  assert.ok(messages[1].text.includes(`https://help.example.com/admin/tickets/${TICKET_NUMBER}`));
   assert.deepEqual(transports, Array.from({ length: 2 }, () => ({
     service: "gmail", auth: { user: SMTP_SENDER, pass: SMTP_PASSWORD },
   })));
 
   process.env.ADMIN_NOTIFICATION_EMAIL = `${SHARED_MAILBOX}, another@example.com`;
-  await assert.rejects(sendClientReplyAdminAlert(TICKET_NUMBER), { message: "ADMIN_NOTIFICATION_EMAIL must contain one email address" });
+  await assert.rejects(sendClientReplyAdminAlert(TICKET_NUMBER, "Hi"), { message: "ADMIN_NOTIFICATION_EMAIL must contain one email address" });
   assert.equal(messages.length, 2);
+});
+
+test("submission emails link to the ticket in the helpdesk", async (t) => {
+  setTestEnv(t, {
+    GMAIL_USER: SMTP_SENDER,
+    GMAIL_APP_PASSWORD: SMTP_PASSWORD,
+    ADMIN_NOTIFICATION_EMAIL: SHARED_MAILBOX,
+    APP_BASE_URL: "https://help.example.com",
+  });
+  const { messages, modules } = mockGmail();
+  const { sendTicketSubmissionConfirmation, sendNewTicketAdminAlert } = loadTs("lib/ticket-email.ts", modules);
+
+  await sendTicketSubmissionConfirmation(SUBMITTER, TICKET_NUMBER);
+  await sendNewTicketAdminAlert(TICKET_NUMBER);
+
+  assert.ok(messages[0].text.includes(`https://help.example.com/tickets/${TICKET_NUMBER}`));
+  assert.ok(messages[1].text.includes(`https://help.example.com/admin/tickets/${TICKET_NUMBER}`));
+});
+
+test("emails still send without links when APP_BASE_URL is not set", async (t) => {
+  setTestEnv(t, {
+    GMAIL_USER: SMTP_SENDER,
+    GMAIL_APP_PASSWORD: SMTP_PASSWORD,
+    ADMIN_NOTIFICATION_EMAIL: SHARED_MAILBOX,
+    APP_BASE_URL: undefined,
+  });
+  const { messages, modules } = mockGmail();
+  const { sendAdminReplyNotice } = loadTs("lib/ticket-email.ts", modules);
+
+  await sendAdminReplyNotice(SUBMITTER, TICKET_NUMBER, "Please restart your router.");
+
+  assert.equal(messages.length, 1);
+  assert.ok(messages[0].text.includes("Please restart your router."));
+  assert.doesNotMatch(messages[0].text, /https?:\/\//);
+  assert.doesNotMatch(messages[0].text, /undefined|null/);
+});
+
+test("status emails tell the client their ticket was resolved or closed", async (t) => {
+  setTestEnv(t, {
+    GMAIL_USER: SMTP_SENDER,
+    GMAIL_APP_PASSWORD: SMTP_PASSWORD,
+    APP_BASE_URL: "https://help.example.com",
+  });
+  const { messages, modules } = mockGmail();
+  const { sendTicketStatusNotice } = loadTs("lib/ticket-email.ts", modules);
+
+  await sendTicketStatusNotice(SUBMITTER, TICKET_NUMBER, "resolved");
+  await sendTicketStatusNotice(SUBMITTER, TICKET_NUMBER, "closed");
+
+  assert.deepEqual(messages.map((message) => message.to), [SUBMITTER, SUBMITTER]);
+  assert.match(messages[0].subject, new RegExp(`${TICKET_NUMBER}.*resolved`));
+  assert.ok(messages[0].text.includes(`https://help.example.com/tickets/${TICKET_NUMBER}`));
+  assert.match(messages[1].subject, new RegExp(`${TICKET_NUMBER}.*closed`));
+  assert.ok(messages[1].text.includes("https://help.example.com/submit-ticket"));
 });
 
 test("OTP shares Gmail SMTP and preserves the verification message and development fallback", async (t) => {

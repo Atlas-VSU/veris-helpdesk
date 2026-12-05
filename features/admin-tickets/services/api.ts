@@ -25,6 +25,7 @@ export async function fetchAdminTickets(
 
   if (query.status) params.set("status", query.status);
   if (query.priority) params.set("priority", query.priority);
+  if (query.service) params.set("service", query.service);
   if (query.q) params.set("q", query.q);
   if (query.page != null) params.set("page", String(query.page));
   if (query.pageSize != null) params.set("pageSize", String(query.pageSize));

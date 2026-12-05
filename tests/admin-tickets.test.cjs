@@ -50,13 +50,24 @@ test("admin ticket API contract and database requests", async (t) => {
         }).cookies,
       },
       "@/lib/supabase-server": { getSupabaseServerClient: () => client },
+      "next/server": { ...require("next/server"), after: (callback) => afterResponse.push(callback) },
+      "@/lib/ticket-email": {
+        sendTicketStatusNotice: async (...args) => {
+          if (email.fails) throw new Error("smtp down");
+          notices.push(args);
+        },
+        getTicketEmailFailureReason: () => "Delivery failed",
+      },
     };
+    const afterResponse = [];
+    const notices = [];
+    const email = { fails: false };
     const detail = loadTs("app/api/admin/tickets/[ticketNumber]/route.ts", mocks);
     return {
       GET: loadTs("app/api/admin/tickets/route.ts", mocks).GET,
       getDetail: detail.GET,
       PATCH: detail.PATCH,
-      calls, reply,
+      calls, reply, afterResponse, notices, email,
     };
   }
   const listRequest = (query = "") => new Request(`https://helpdesk.example/api/admin/tickets${query ? `?${query}` : ""}`);
@@ -194,6 +205,15 @@ test("admin ticket API contract and database requests", async (t) => {
     assert.equal(params.get("limit"), "50");
   });
 
+  await t.test("service filter matches one of the known services", async () => {
+    const api = setup();
+    const response = await api.GET(listRequest("service=Technical+Support&status=open"));
+    assert.equal(response.status, 200);
+    const params = api.calls[0].url.searchParams;
+    assert.equal(params.get("service"), "eq.Technical Support");
+    assert.equal(params.get("status"), "eq.open");
+  });
+
   await t.test("search treats regex, wildcards, quotes, and filter syntax as literal text", async () => {
     const api = setup();
     const search = 'TCK-2026.*,priority.eq.urgent)%_"\\[a]+$';
@@ -209,7 +229,7 @@ test("admin ticket API contract and database requests", async (t) => {
 
   await t.test("invalid filters and pagination return 400 without database access", async () => {
     const api = setup();
-    for (const query of ["status=invalid", "priority=invalid", "page=0", "page=-1", "page=1.5", "page=", "page=nope", "page=0x10", "pageSize=0", "pageSize=51", "pageSize=2.5", "pageSize=", "page=9007199254740992", "page=9007199254740991&pageSize=50"]) {
+    for (const query of ["status=invalid", "priority=invalid", "service=Internet", "service=billing", "service=", "page=0", "page=-1", "page=1.5", "page=", "page=nope", "page=0x10", "pageSize=0", "pageSize=51", "pageSize=2.5", "pageSize=", "page=9007199254740992", "page=9007199254740991&pageSize=50"]) {
       const response = await api.GET(listRequest(query));
       assert.equal(response.status, 400, query);
       assert.equal(typeof (await response.json()).error, "string");
@@ -239,7 +259,7 @@ test("admin ticket API contract and database requests", async (t) => {
       const response = await api.PATCH(patchRequest(body), context());
       assert.equal(response.status, 200);
       assert.deepEqual(await response.json(), { data: { ...ticket, ...body } });
-      const call = api.calls[0];
+      const call = api.calls.find((candidate) => candidate.method === "PATCH");
       assert.equal(call.method, "PATCH");
       assert.equal(call.url.searchParams.get("ticket_number"), `eq.${ticket.ticket_number}`);
       assert.deepEqual(JSON.parse(call.body), body);
@@ -251,6 +271,10 @@ test("admin ticket API contract and database requests", async (t) => {
     const api = setup();
     let stored = { ...ticket };
     api.reply.body = (call) => {
+      if (call.url.pathname === "/rest/v1/tickets" && call.method === "GET") {
+        // Status read used to decide whether the client gets a status email.
+        return [stored];
+      }
       if (call.url.pathname === "/rest/v1/tickets") {
         assert.equal(call.method, "PATCH");
         assert.equal(call.url.searchParams.get("ticket_number"), `eq.${ticket.ticket_number}`);
@@ -280,6 +304,49 @@ test("admin ticket API contract and database requests", async (t) => {
       assert.equal(detail.status, 200);
       assert.deepEqual(await detail.json(), { data: { ...expected, messages: [], attachments: [] } });
     }
+  });
+
+  await t.test("PATCH emails the client once when a ticket becomes resolved or closed", async () => {
+    const cases = [
+      { from: "open", change: { status: "resolved" }, notice: "resolved" },
+      { from: "resolved", change: { status: "closed", priority: "low" }, notice: "closed" },
+      { from: "closed", change: { status: "closed" }, notice: null }, // Already closed: no repeat email.
+      { from: "resolved", change: { status: "resolved" }, notice: null },
+      { from: "open", change: { status: "in_progress" }, notice: null },
+      { from: "open", change: { priority: "urgent" }, notice: null },
+    ];
+    for (const { from, change, notice } of cases) {
+      const api = setup();
+      let stored = { ...ticket, status: from };
+      api.reply.body = (call) => {
+        if (call.method === "PATCH") stored = { ...stored, ...JSON.parse(call.body) };
+        return [stored];
+      };
+      const response = await api.PATCH(patchRequest(change), context());
+      assert.equal(response.status, 200, JSON.stringify(change));
+      for (const callback of api.afterResponse.splice(0)) await callback();
+      assert.deepEqual(
+        api.notices,
+        notice ? [[ticket.email, ticket.ticket_number, notice]] : [],
+        `${from} -> ${JSON.stringify(change)}`,
+      );
+    }
+  });
+
+  await t.test("PATCH keeps the update when the status email fails", async (t) => {
+    const errors = t.mock.method(console, "error", () => {});
+    const api = setup();
+    let stored = { ...ticket, status: "open" };
+    api.reply.body = (call) => {
+      if (call.method === "PATCH") stored = { ...stored, ...JSON.parse(call.body) };
+      return [stored];
+    };
+    api.email.fails = true;
+    const response = await api.PATCH(patchRequest({ status: "resolved" }), context());
+    assert.equal(response.status, 200);
+    assert.equal(api.afterResponse.length, 1);
+    await api.afterResponse[0]();
+    assert.deepEqual(errors.mock.calls.at(-1).arguments, ["Failed to send ticket status notice.", "Delivery failed"]);
   });
 
   await t.test("PATCH rejects an unknown category, including when another field is valid", async () => {

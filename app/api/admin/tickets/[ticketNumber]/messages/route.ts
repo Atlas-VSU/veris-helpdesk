@@ -48,7 +48,7 @@ export async function POST(request: Request, context: { params: Promise<{ ticket
     const data = await persistAdminReplyWithAttachment({ ...input, ticketId: ticket.id, adminId: admin.adminId });
     after(async () => {
       try {
-        await sendAdminReplyNotice(ticket.email, ticketNumber);
+        await sendAdminReplyNotice(ticket.email, ticketNumber, input.body);
       } catch (error) {
         console.error("Failed to send admin reply notice.", getTicketEmailFailureReason(error));
       }

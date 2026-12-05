@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Checkbox } from "@/components/ui/checkbox";
 import { StatusBadge } from "./StatusBadge";
 import { PriorityBadge } from "./PriorityBadge";
+import { TicketRowActions } from "./TicketRowActions";
 import { cn } from "@/lib/utils";
 import { initials, formatRelativeTime, formatFullDate } from "../utils/format";
 import type { TicketRowProps } from "../types/props";
@@ -104,6 +105,9 @@ export function TicketRow({ ticket, isSelected, onSelectChange }: TicketRowProps
           {timeAgo}
         </time>
       </td>
+
+      {/* Actions */}
+      <td className="py-4 pr-4 align-middle text-right w-12"><TicketRowActions ticketNumber={ticket.ticket_number} /></td>
     </tr>
   );
 }

@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const { status, priority, q, page, pageSize } = result.data;
+    const { status, priority, service, q, page, pageSize } = result.data;
     let query = getSupabaseServerClient()
       .from("tickets")
       .select("*", { count: "exact" })
@@ -25,6 +25,7 @@ export async function GET(request: Request) {
 
     if (status) query = query.eq("status", status);
     if (priority) query = query.eq("priority", priority);
+    if (service) query = query.eq("service", service);
     if (q) {
       // Escape regex syntax to match literal text, and quote the filter value.
       const pattern = JSON.stringify(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
