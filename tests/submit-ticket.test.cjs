@@ -776,9 +776,10 @@ test("submission emails link to the ticket in the helpdesk", async (t) => {
   );
 
   await sendTicketSubmissionConfirmation(SUBMITTER, TICKET_NUMBER);
-  await sendNewTicketAdminAlert(TICKET_NUMBER, {
-    full_name: "Jane Doe",
-    subject: "Cannot sign in",
+  await sendNewTicketAdminAlert({
+    ticketNumber: TICKET_NUMBER,
+    full_name: "  Jane\r\nDoe ",
+    subject: " Cannot\nsign in  ",
     priority: "medium",
   });
 
@@ -794,10 +795,41 @@ test("submission emails link to the ticket in the helpdesk", async (t) => {
       "If you are not signed in, you will be asked to verify your email first.",
     ].join("\n\n"),
   );
+  assert.match(messages[1].text, /^Submitted by: Jane Doe$/m);
+  assert.match(messages[1].text, /^Subject: Cannot sign in$/m);
   assert.ok(
     messages[1].text.includes(
       `https://help.example.com/admin/tickets/${TICKET_NUMBER}`,
     ),
+  );
+});
+
+test("new ticket admin alert handles blank or missing text and an unmapped priority", async (t) => {
+  setTestEnv(t, {
+    GMAIL_USER: SMTP_SENDER,
+    GMAIL_APP_PASSWORD: SMTP_PASSWORD,
+    ADMIN_NOTIFICATION_EMAIL: SHARED_MAILBOX,
+    APP_BASE_URL: "https://help.example.com",
+  });
+  const { messages, modules } = mockGmail();
+  const { sendNewTicketAdminAlert } = loadTs("lib/ticket-email.ts", modules);
+
+  await sendNewTicketAdminAlert({
+    ticketNumber: TICKET_NUMBER,
+    full_name: " \r\n\t ",
+    subject: undefined,
+    priority: "unmapped",
+  });
+
+  const [alert] = messages;
+  assert.equal(alert.to, SHARED_MAILBOX);
+  assert.equal(alert.subject, `New Veris Helpdesk ticket ${TICKET_NUMBER}`);
+  assert.ok(alert.text.includes(`A new ticket (${TICKET_NUMBER}) was submitted.`));
+  assert.match(alert.text, /^Submitted by: Not provided$/m);
+  assert.match(alert.text, /^Subject: Not provided$/m);
+  assert.match(alert.text, /^Priority: Unknown$/m);
+  assert.ok(
+    alert.text.includes(`https://help.example.com/admin/tickets/${TICKET_NUMBER}`),
   );
 });
 

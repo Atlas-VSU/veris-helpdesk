@@ -13,7 +13,7 @@ import { priorityLabels } from "@/features/tickets/utils/ticket-list";
 type NewTicketAdminAlertDetails = Pick<
   CreateTicketInput,
   "full_name" | "subject" | "priority"
->;
+> & { ticketNumber: string };
 
 const adminEmailSchema = z.email();
 const ADMIN_EMAIL_MISSING = "ADMIN_NOTIFICATION_EMAIL is missing";
@@ -102,19 +102,29 @@ export async function sendTicketSubmissionConfirmation(
   );
 }
 
-export async function sendNewTicketAdminAlert(
-  ticketNumber: string,
-  ticket: NewTicketAdminAlertDetails,
-): Promise<void> {
+function formatAlertText(value: string | null | undefined): string {
+  return value?.replace(/[\r\n]+/g, " ").trim() || "Not provided";
+}
+
+export async function sendNewTicketAdminAlert({
+  ticketNumber,
+  full_name,
+  subject,
+  priority,
+}: NewTicketAdminAlertDetails): Promise<void> {
+  const priorityLabel = Object.hasOwn(priorityLabels, priority)
+    ? priorityLabels[priority]
+    : "Unknown";
+
   await sendGmailEmail(
     getAdminNotificationEmail(),
     `New Veris Helpdesk ticket ${ticketNumber}`,
     [
       `A new ticket (${ticketNumber}) was submitted.`,
       [
-        `Submitted by: ${ticket.full_name.replace(/[\r\n]+/g, " ").trim()}`,
-        `Subject: ${ticket.subject.replace(/[\r\n]+/g, " ").trim()}`,
-        `Priority: ${priorityLabels[ticket.priority]}`,
+        `Submitted by: ${formatAlertText(full_name)}`,
+        `Subject: ${formatAlertText(subject)}`,
+        `Priority: ${priorityLabel}`,
       ].join("\n"),
       linkLine(
         "Open the ticket",

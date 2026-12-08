@@ -172,7 +172,8 @@ export async function submitTicketAction(
           );
         },
       ),
-      sendNewTicketAdminAlert(ticketNumber, {
+      sendNewTicketAdminAlert({
+        ticketNumber,
         full_name: ticketDataParsed.full_name,
         subject: ticketDataParsed.subject,
         priority: ticketDataParsed.priority,
