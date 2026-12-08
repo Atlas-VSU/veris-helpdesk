@@ -18,7 +18,9 @@ import {
 import { verifyTurnstileToken } from "@/features/submit-ticket/turnstile";
 import type { SubmitTicketActionResult } from "@/features/submit-ticket/types/types";
 
-export async function submitTicketAction(formData: FormData): Promise<SubmitTicketActionResult> {
+export async function submitTicketAction(
+  formData: FormData,
+): Promise<SubmitTicketActionResult> {
   // 0. Rate limit ticket submissions by client IP
   const requestHeaders = await headers();
   const forwardedFor = requestHeaders.get("x-forwarded-for");
@@ -28,7 +30,9 @@ export async function submitTicketAction(formData: FormData): Promise<SubmitTick
     try {
       const { success } = await ticketSubmissionRateLimit.limit(ip);
       if (!success) {
-        return { error: "Too many ticket submissions. Please try again later." };
+        return {
+          error: "Too many ticket submissions. Please try again later.",
+        };
       }
     } catch {
       console.error("Ticket submission rate limiting failed.");
@@ -59,10 +63,16 @@ export async function submitTicketAction(formData: FormData): Promise<SubmitTick
   // 2. Verify the Turnstile token before creating any ticket data.
   const captchaToken = formData.get("cf-turnstile-response");
   if (typeof captchaToken !== "string" || !captchaToken.trim()) {
-    return { error: "Please complete the spam protection check.", captchaError: true };
+    return {
+      error: "Please complete the spam protection check.",
+      captchaError: true,
+    };
   }
   if (!(await verifyTurnstileToken(captchaToken))) {
-    return { error: "We could not verify the spam protection check. Please try again.", captchaError: true };
+    return {
+      error: "We could not verify the spam protection check. Please try again.",
+      captchaError: true,
+    };
   }
 
   // 3. Validate file (size, declared type, and file signature)
@@ -119,10 +129,10 @@ export async function submitTicketAction(formData: FormData): Promise<SubmitTick
 
     if (uploadError) {
       console.error("Error uploading ticket attachment.");
-      
+
       // Delete the ticket to prevent duplicate tickets on failure
       await supabase.from("tickets").delete().eq("id", ticketId);
-      
+
       return { error: "Failed to upload attachment. Please try again." };
     }
 
@@ -154,11 +164,24 @@ export async function submitTicketAction(formData: FormData): Promise<SubmitTick
   const submitterEmail = ticketDataParsed.email;
   after(async () => {
     await Promise.all([
-      sendTicketSubmissionConfirmation(submitterEmail, ticketNumber).catch((error: unknown) => {
-        console.error("Failed to send ticket submission confirmation.", getTicketEmailFailureReason(error));
-      }),
-      sendNewTicketAdminAlert(ticketNumber).catch((error: unknown) => {
-        console.error("Failed to send new ticket admin alert.", getTicketEmailFailureReason(error));
+      sendTicketSubmissionConfirmation(submitterEmail, ticketNumber).catch(
+        (error: unknown) => {
+          console.error(
+            "Failed to send ticket submission confirmation.",
+            getTicketEmailFailureReason(error),
+          );
+        },
+      ),
+      sendNewTicketAdminAlert({
+        ticketNumber,
+        full_name: ticketDataParsed.full_name,
+        subject: ticketDataParsed.subject,
+        priority: ticketDataParsed.priority,
+      }).catch((error: unknown) => {
+        console.error(
+          "Failed to send new ticket admin alert.",
+          getTicketEmailFailureReason(error),
+        );
       }),
     ]);
   });
