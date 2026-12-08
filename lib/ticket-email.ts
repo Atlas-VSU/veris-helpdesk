@@ -1,11 +1,24 @@
 import "server-only";
 
 import { z } from "zod";
-import { GMAIL_CREDENTIALS_MISSING, GMAIL_DELIVERY_FAILED, sendGmailEmail } from "@/lib/gmail-smtp";
+import {
+  GMAIL_CREDENTIALS_MISSING,
+  GMAIL_DELIVERY_FAILED,
+  sendGmailEmail,
+} from "@/lib/gmail-smtp";
+
+import type { CreateTicketInput } from "@/features/tickets/schemas/ticket";
+import { priorityLabels } from "@/features/tickets/utils/ticket-list";
+
+type NewTicketAdminAlertDetails = Pick<
+  CreateTicketInput,
+  "full_name" | "subject" | "priority"
+>;
 
 const adminEmailSchema = z.email();
 const ADMIN_EMAIL_MISSING = "ADMIN_NOTIFICATION_EMAIL is missing";
-const ADMIN_EMAIL_INVALID = "ADMIN_NOTIFICATION_EMAIL must contain one email address";
+const ADMIN_EMAIL_INVALID =
+  "ADMIN_NOTIFICATION_EMAIL must contain one email address";
 const safeFailureReasons = [
   ADMIN_EMAIL_MISSING,
   ADMIN_EMAIL_INVALID,
@@ -15,7 +28,10 @@ const safeFailureReasons = [
 
 export function getTicketEmailFailureReason(error: unknown): string {
   const message = error instanceof Error ? error.message : undefined;
-  return safeFailureReasons.find((reason) => reason === message) ?? "Unexpected email error";
+  return (
+    safeFailureReasons.find((reason) => reason === message) ??
+    "Unexpected email error"
+  );
 }
 
 function getAdminNotificationEmail(): string {
@@ -58,30 +74,53 @@ function linkLine(label: string, path: string, fallback: string): string {
 }
 
 function quote(message: string): string {
-  return message.split("\n").map((line) => `> ${line}`).join("\n");
+  return message
+    .split("\n")
+    .map((line) => `> ${line}`)
+    .join("\n");
 }
 
-const CLIENT_SIGN_IN_NOTE = "If you are not signed in, you will be asked to verify your email first.";
+const CLIENT_SIGN_IN_NOTE =
+  "If you are not signed in, you will be asked to verify your email first.";
 
-export async function sendTicketSubmissionConfirmation(to: string, ticketNumber: string): Promise<void> {
+export async function sendTicketSubmissionConfirmation(
+  to: string,
+  ticketNumber: string,
+): Promise<void> {
   await sendGmailEmail(
     to,
     `Veris Helpdesk received ticket ${ticketNumber}`,
     [
       `We received your request. Your ticket number is ${ticketNumber}. Keep this number for your records.`,
-      linkLine("Track your ticket", clientTicketPath(ticketNumber), "You can track your ticket in Veris Helpdesk."),
+      linkLine(
+        "Track your ticket",
+        clientTicketPath(ticketNumber),
+        "You can track your ticket in Veris Helpdesk.",
+      ),
       CLIENT_SIGN_IN_NOTE,
     ].join("\n\n"),
   );
 }
 
-export async function sendNewTicketAdminAlert(ticketNumber: string): Promise<void> {
+export async function sendNewTicketAdminAlert(
+  ticketNumber: string,
+  ticket: NewTicketAdminAlertDetails,
+): Promise<void> {
   await sendGmailEmail(
     getAdminNotificationEmail(),
     `New Veris Helpdesk ticket ${ticketNumber}`,
     [
       `A new ticket (${ticketNumber}) was submitted.`,
-      linkLine("Open the ticket", adminTicketPath(ticketNumber), "Open the ticket in the admin dashboard."),
+      [
+        `Submitted by: ${ticket.full_name.replace(/[\r\n]+/g, " ").trim()}`,
+        `Subject: ${ticket.subject.replace(/[\r\n]+/g, " ").trim()}`,
+        `Priority: ${priorityLabels[ticket.priority]}`,
+      ].join("\n"),
+      linkLine(
+        "Open the ticket",
+        adminTicketPath(ticketNumber),
+        "Open the ticket in the admin dashboard.",
+      ),
     ].join("\n\n"),
   );
 }
@@ -107,14 +146,21 @@ export async function sendAdminReplyNotice(
   );
 }
 
-export async function sendClientReplyAdminAlert(ticketNumber: string, replyBody: string): Promise<void> {
+export async function sendClientReplyAdminAlert(
+  ticketNumber: string,
+  replyBody: string,
+): Promise<void> {
   await sendGmailEmail(
     getAdminNotificationEmail(),
     `Client replied to Veris Helpdesk ticket ${ticketNumber}`,
     [
       `The client replied to ticket ${ticketNumber}:`,
       quote(replyBody),
-      linkLine("Open the ticket", adminTicketPath(ticketNumber), "Open the ticket in the admin dashboard to reply."),
+      linkLine(
+        "Open the ticket",
+        adminTicketPath(ticketNumber),
+        "Open the ticket in the admin dashboard to reply.",
+      ),
     ].join("\n\n"),
   );
 }
@@ -126,24 +172,29 @@ export async function sendTicketStatusNotice(
   ticketNumber: string,
   status: NotifiedTicketStatus,
 ): Promise<void> {
-  const body = status === "resolved"
-    ? [
-        `Your ticket ${ticketNumber} has been marked as resolved.`,
-        linkLine(
-          "If you still need help, reply here",
-          clientTicketPath(ticketNumber),
-          "If you still need help, reply to your ticket in Veris Helpdesk.",
-        ),
-        CLIENT_SIGN_IN_NOTE,
-      ]
-    : [
-        `Your ticket ${ticketNumber} has been closed and can no longer receive replies.`,
-        linkLine(
-          "If you need more help, submit a new ticket",
-          "/submit-ticket",
-          "If you need more help, submit a new ticket in Veris Helpdesk.",
-        ),
-      ];
+  const body =
+    status === "resolved"
+      ? [
+          `Your ticket ${ticketNumber} has been marked as resolved.`,
+          linkLine(
+            "If you still need help, reply here",
+            clientTicketPath(ticketNumber),
+            "If you still need help, reply to your ticket in Veris Helpdesk.",
+          ),
+          CLIENT_SIGN_IN_NOTE,
+        ]
+      : [
+          `Your ticket ${ticketNumber} has been closed and can no longer receive replies.`,
+          linkLine(
+            "If you need more help, submit a new ticket",
+            "/submit-ticket",
+            "If you need more help, submit a new ticket in Veris Helpdesk.",
+          ),
+        ];
 
-  await sendGmailEmail(to, `Your Veris Helpdesk ticket ${ticketNumber} was ${status}`, body.join("\n\n"));
+  await sendGmailEmail(
+    to,
+    `Your Veris Helpdesk ticket ${ticketNumber} was ${status}`,
+    body.join("\n\n"),
+  );
 }
