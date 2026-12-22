@@ -1,25 +1,24 @@
-import { CheckCircle2, PencilLine, Search } from "lucide-react";
 import type { FeatureCardProps } from "../types/types";
 
 export const features: FeatureCardProps[] = [
   {
-    title: "Submit a Request",
-    description:
-      "Provide details about your issue so we can start helping right away.",
-    icon: PencilLine,
-    tone: "moss",
+    scene: "report",
+    title: "Describe the issue",
+    description: "Tell us what you tried, what you expected and what happened instead.",
   },
   {
-    title: "Track Your Ticket",
-    description: "Monitor the progress of your active requests in real-time.",
-    icon: Search,
-    tone: "terracotta",
+    scene: "verify",
+    title: "Verify your email",
+    description: "To view your tickets, enter the code we send to the email address you used.",
   },
   {
-    title: "Quick Resolution",
-    description:
-      "Our dedicated team works to resolve your issues promptly and efficiently.",
-    icon: CheckCircle2,
-    tone: "stone",
+    scene: "track",
+    title: "Check the status",
+    description: "Open My Tickets to see which requests are in progress or resolved.",
+  },
+  {
+    scene: "reply",
+    title: "Reply to the team",
+    description: "Open the ticket to read our replies and add details or a screenshot.",
   },
 ];

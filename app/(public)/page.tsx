@@ -1,15 +1,11 @@
-import { FeatureGrid } from "../../features/landing/components/feature-grid";
-import { LandingHero } from "../../features/landing/components/landing-hero";
-import { SupportNotice } from "../../features/landing/components/support-notice";
+import { FeatureGrid, LandingHero, SupportNotice } from "@/features/landing";
 
 export default function PublicHomePage() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center bg-background px-4 py-16 sm:px-8 lg:px-12">
-      <div className="w-full max-w-3xl space-y-10">
-        <LandingHero />
-        <SupportNotice />
-        <FeatureGrid />
-      </div>
+    <main className="flex-1">
+      <LandingHero />
+      <SupportNotice />
+      <FeatureGrid />
     </main>
   );
 }
