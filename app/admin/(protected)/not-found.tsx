@@ -4,7 +4,7 @@ export default function AdminNotFound() {
   return (
     <main className="flex flex-1 items-center justify-center overflow-y-auto px-6 py-16">
       <div className="max-w-md text-center">
-        <h1 className="font-serif text-3xl font-semibold text-foreground">Page not found</h1>
+        <h1 className="text-3xl font-semibold tracking-[-0.04em] text-foreground">Page not found</h1>
         <p className="mt-3 text-muted-foreground">
           This admin page does not exist or is not available yet.
         </p>

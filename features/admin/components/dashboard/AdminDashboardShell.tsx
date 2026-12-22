@@ -17,8 +17,8 @@ export function AdminDashboardShell({
       <header className="border-b border-border bg-background/90 px-4 py-4 backdrop-blur-md sm:px-6 md:px-10 lg:sticky lg:top-0 lg:z-sticky lg:py-5">
         <div className="mx-auto flex w-full max-w-[var(--layout-max)] flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <h1 className="font-serif text-2xl font-bold leading-tight text-foreground">
-              Admin dashboard
+            <h1 className="text-2xl font-semibold leading-tight tracking-[-0.04em] text-foreground sm:text-3xl">
+              Admin <span className="text-primary">dashboard</span>
             </h1>
             <p className="mt-0.5 text-sm text-muted-foreground">
               Track ticket workload, status counts, and incoming alerts.
@@ -29,7 +29,7 @@ export function AdminDashboardShell({
             <DashboardRefreshButton />
             <Link
               href="/admin/tickets"
-              className="focus-on-brand inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors duration-fast hover:bg-primary/90 sm:min-h-9"
+              className="focus-on-brand inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors duration-fast hover:bg-primary/90 sm:min-h-9"
             >
               <span>View all tickets</span>
               <ArrowRight aria-hidden="true" className="size-4" />
@@ -55,7 +55,7 @@ export function AdminDashboardSkeleton() {
       inbox={
         <section
           aria-busy="true"
-          className="rounded-2xl border border-border bg-card p-5 motion-safe:animate-pulse"
+          className="rounded-paper border border-border bg-card p-5 motion-safe:animate-pulse"
         >
           <progress className="sr-only" aria-label="Loading dashboard inbox" />
           <div className="h-5 w-40 rounded bg-muted" />

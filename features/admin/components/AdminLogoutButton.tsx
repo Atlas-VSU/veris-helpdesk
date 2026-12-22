@@ -1,5 +1,7 @@
 "use client";
 
+import { DialogArtwork } from "@/features/shared/components/DialogArtwork";
+
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Loader2, LogOut, X } from "lucide-react";
@@ -114,7 +116,7 @@ export function AdminLogoutButton({
         onClick={openConfirmDialog}
         disabled={isLoggingOut}
         className={cn(
-          "group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60 duration-fast",
+          "group flex w-full items-center gap-3 rounded-full px-3 py-2.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60 duration-fast",
           className,
         )}
       >
@@ -144,40 +146,31 @@ export function AdminLogoutButton({
             dialogRef.current.returnValue = "";
           }
         }}
-        className="m-auto w-[min(calc(100vw-2rem),26rem)] rounded-[var(--radius-panel)] border border-border bg-popover p-0 text-popover-foreground shadow-float"
+        className="m-auto w-[min(calc(100vw-2rem),26rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto dialog-panel p-0"
       >
-        <div className="p-6">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <span
-                aria-hidden="true"
-                className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-destructive text-destructive-foreground"
-              >
-                <LogOut className="size-5" />
-              </span>
-              <div>
-                <h1
-                  id={titleId}
-                  className="font-serif text-lg font-bold leading-snug text-foreground"
-                >
-                  Log out of VERIS Admin?
-                </h1>
-                <p
-                  id={descriptionId}
-                  className="mt-1 text-sm leading-relaxed text-muted-foreground"
-                >
-                  You will be signed out of the admin portal and need to sign in
-                  again to manage tickets.
-                </p>
-              </div>
-            </div>
+        <DialogArtwork />
+        <div className="p-6 sm:p-8">
+          <div className="[@media(max-height:520px)]:pr-12">
+            <h1
+              id={titleId}
+              className="font-serif text-3xl font-medium leading-tight tracking-[-0.045em]"
+            >
+              Log out of VERIS Admin?
+            </h1>
+            <p
+              id={descriptionId}
+              className="mt-1 text-sm leading-relaxed text-muted-foreground"
+            >
+              You will be signed out of the admin portal and need to sign in
+              again to manage tickets.
+            </p>
 
             <button
               type="button"
               onClick={closeConfirmDialog}
               disabled={isLoggingOut}
               aria-label="Close logout confirmation"
-              className="inline-flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+              className="dialog-close absolute right-3.5 top-3.5 disabled:opacity-50"
             >
               <X aria-hidden="true" className="size-4" />
             </button>

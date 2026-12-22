@@ -43,7 +43,7 @@ export function AdminMobileHeader() {
           <Menu aria-hidden="true" className="size-5" />
         </DrawerTrigger>
 
-        <DrawerContent className="max-h-[85dvh] rounded-t-[1.75rem] border border-border bg-card px-6 pb-6 pt-3 shadow-float">
+        <DrawerContent className="max-h-[85dvh] border border-border px-6 pb-6 pt-3">
           <div className="mx-auto mb-3 h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/20" />
           <DrawerHeader className="flex shrink-0 flex-row items-center justify-between border-b border-border p-0 pb-4 text-left">
             <DrawerTitle className="flex items-center gap-3">
@@ -54,10 +54,10 @@ export function AdminMobileHeader() {
                 </AvatarFallback>
               </Avatar>
               <div className="flex flex-col">
-                <span className="font-serif text-base font-bold text-foreground">
+                <span className="font-serif text-lg font-bold tracking-tight text-foreground">
                   VERIS Admin
                 </span>
-                <span className="text-xs text-muted-foreground">
+                <span className="mt-1 w-fit rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest text-primary">
                   Management Portal
                 </span>
               </div>
@@ -66,7 +66,7 @@ export function AdminMobileHeader() {
               type="button"
               onClick={() => setIsOpen(false)}
               aria-label="Close admin menu"
-              className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="dialog-close"
             >
               <X aria-hidden="true" className="size-5" />
             </button>
@@ -87,9 +87,9 @@ export function AdminMobileHeader() {
                   onClick={() => setIsOpen(false)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors",
+                    "flex items-center gap-3 rounded-full px-3.5 py-2.5 text-sm font-medium transition-colors",
                     active
-                      ? "bg-accent font-semibold text-accent-foreground"
+                      ? "bg-primary/10 font-bold text-primary"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   )}
                 >
@@ -108,7 +108,7 @@ export function AdminMobileHeader() {
 
           <div className="shrink-0 space-y-1 border-t border-border pt-3">
             <AdminLogoutButton
-              className="rounded-xl px-3.5"
+              className="rounded-full px-3.5"
               onLogoutSuccess={() => setIsOpen(false)}
             />
           </div>

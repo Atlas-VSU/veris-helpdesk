@@ -69,7 +69,7 @@ export function AdminSidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="hidden md:flex flex-col h-full w-[var(--sidebar-width)] shrink-0 border-r border-border bg-muted/40">
+    <aside className="hidden md:flex flex-col h-full w-[var(--sidebar-width)] shrink-0 border-r border-border bg-card">
       {/* Brand */}
       <div className="flex items-center gap-3 px-5 py-5 border-b border-border">
         <Avatar className="size-9">
@@ -79,10 +79,10 @@ export function AdminSidebar() {
           </AvatarFallback>
         </Avatar>
         <div>
-          <p className="font-serif text-base font-bold leading-none text-foreground">
+          <p className="font-serif text-lg font-bold tracking-tight leading-none text-foreground">
             VERIS Admin
           </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-1 inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest text-primary">
             Management Portal
           </p>
         </div>
@@ -100,9 +100,9 @@ export function AdminSidebar() {
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-fast",
+                "group flex items-center gap-3 rounded-full px-3 py-2.5 text-sm font-medium transition-colors duration-fast",
                 active
-                  ? "bg-accent text-accent-foreground font-semibold"
+                  ? "bg-primary/10 text-primary font-bold"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
             >
@@ -133,7 +133,7 @@ export function AdminSidebar() {
       <div className="border-t border-border px-3 py-3 space-y-0.5">
         <Link
           href="/admin/settings"
-          className="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground duration-fast"
+          className="group flex items-center gap-3 rounded-full px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground duration-fast"
         >
           <Settings aria-hidden="true" className="size-4 shrink-0" />
           Settings

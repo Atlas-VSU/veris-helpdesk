@@ -7,7 +7,7 @@
 export default function ClientsPage() {
   return (
     <main className="p-6">
-      <h1 className="text-3xl font-bold">Clients</h1>
+      <h1 className="text-2xl font-semibold leading-tight tracking-[-0.04em] text-foreground sm:text-3xl">Clients</h1>
       <p className="mt-4 text-muted-foreground">
         Browse helpdesk clients and their support history.
       </p>
