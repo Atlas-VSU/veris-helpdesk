@@ -1,0 +1,30 @@
+.intro {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 60px 0;
+  min-height: 280px;
+  width: min(92%, 72rem);
+  margin-inline: auto;
+}
+.copy { width: 60%; text-align: center; }
+.copy h1 {
+  font-size: clamp(2.5rem, 5.2vw, 5rem);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+.copy h1 span { color: var(--primary); }
+.copy p {
+  margin: 20px auto 0;
+  font-size: clamp(1rem, 1.3vw, 1.1875rem);
+  line-height: 1.55;
+  max-width: 56ch;
+  text-wrap: pretty;
+}
+@media(max-width:680px) {
+  .intro { padding: 0; min-height: 0; }
+  .copy { width: 100%; }
+  .copy h1 { font-size: clamp(2.25rem, 9.6vw, 3.5rem); }
+}

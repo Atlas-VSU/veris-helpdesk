@@ -26,6 +26,14 @@
 
 /* Non-utility tokens and semantic color aliases. */
 :root {
+  --green: var(--primary);
+  --sage: #498368;
+  --red: #c65340;
+  --gold: #e9b661;
+  --blue: #486c99;
+  --sky: #81b2cb;
+  --clay: var(--accent);
+
   /* Exact reference palette */
   --palette-cream: #fdfcf8;
   --palette-warm-white: #fefefa;
@@ -113,7 +121,7 @@
   --border-width: 1px;
   --focus-width: 2px;
   --focus-offset: 3px;
-  --overlay: rgba(44, 44, 36, 0.35);
+  --overlay: rgb(44 44 36 / .44);
   --z-sticky: 10;
   --z-dropdown: 20;
   --z-overlay: 30;
@@ -154,6 +162,9 @@
   --leading-normal: 1.5;
   --leading-reading: 1.65;
   --radius-control: 0.5rem;
+  --radius-dialog: 28px 48px 30px 36px;
+  --shadow-dialog: 0 30px 88px rgb(44 44 36 / .28);
+  --radius-paper: 24px 40px 24px 32px;
   --radius-panel: 0.75rem;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -344,7 +355,36 @@
 }
 
 /* Opt-in helpers; Tailwind utilities can override component-layer styles. */
+@keyframes dialog-enter {
+  from { opacity: 0; transform: translateY(14px) scale(.96); }
+  70% { transform: scale(1.01); }
+  to { transform: none; }
+}
+
+@keyframes dialog-exit {
+  to { opacity: 0; transform: translateY(8px) scale(.97); }
+}
+
+@keyframes ticket-settle {
+  from { translate: 0 -8px; rotate: -12deg; }
+  70% { translate: 0 2px; rotate: 3deg; }
+  to { translate: 0; rotate: 0deg; }
+}
+
 @layer components {
+  .dialog-panel {
+    @apply rounded-dialog border border-border bg-background text-foreground shadow-dialog;
+    animation: dialog-enter 280ms cubic-bezier(.2,.7,.25,1) both;
+  }
+
+  .dialog-panel[data-ending-style] {
+    animation: dialog-exit 160ms ease-in both;
+  }
+
+  .dialog-close {
+    @apply grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-foreground;
+  }
+
   .helpdesk-link {
     color: var(--link);
     text-decoration-line: underline;
@@ -354,28 +394,6 @@
 
   .helpdesk-link:hover {
     text-decoration-thickness: 2px;
-  }
-
-  .helpdesk-field {
-    width: 100%;
-    min-height: var(--control-height);
-    border: var(--border-width) solid var(--input);
-    border-radius: var(--radius-control);
-    background-color: var(--card);
-    color: var(--foreground);
-    padding: var(--space-2) var(--space-3);
-    font-size: var(--text-base);
-    transition: border-color var(--duration-fast) var(--ease-standard);
-  }
-
-  .helpdesk-field[aria-invalid="true"] {
-    border-color: var(--destructive);
-  }
-
-  .helpdesk-field:disabled {
-    background-color: var(--muted);
-    color: var(--muted-foreground);
-    opacity: 1;
   }
 }
 

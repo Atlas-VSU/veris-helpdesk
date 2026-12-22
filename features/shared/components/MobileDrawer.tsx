@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
-import { Menu } from "lucide-react";
+import { Menu, X } from "lucide-react";
 
 import {
   Drawer,
@@ -23,42 +23,39 @@ export default function MobileDrawer() {
   const PrimaryIcon = primaryNavAction.icon;
 
   return (
-    <div className="flex items-center sm:hidden">
+    <div className="flex items-center lg:hidden">
       <Drawer open={isOpen} onOpenChange={setIsOpen}>
         <DrawerTrigger
           type="button"
-          className="flex cursor-pointer items-center justify-center rounded-full p-2.5 text-muted-foreground transition-colors duration-fast hover:bg-muted hover:text-primary"
+          className="grid size-11 cursor-pointer place-items-center text-foreground"
           aria-label="Toggle menu"
         >
           <Menu aria-hidden="true" className="h-5 w-5" />
         </DrawerTrigger>
 
-        <DrawerContent className="[--drawer-inset:0.75rem] max-h-[85vh] rounded-[2.5rem]! border border-border bg-card px-6 pb-8 pt-2 shadow-float after:hidden">
-          <div className="mx-auto mb-5 h-1.5 w-12 rounded-full bg-muted-foreground/20" />
-          <div className="space-y-6">
-            <DrawerHeader className="border-b border-border p-0 pb-5 text-left">
-              <DrawerTitle className="flex w-full items-start justify-start gap-3.5">
-                <Avatar className="h-10 w-10 shrink-0 after:hidden">
-                  <AvatarImage src="/veris-icon.png" alt="VERIS logo" />
-                  <AvatarFallback className="bg-primary font-serif text-sm font-bold text-primary-foreground">
-                    V
-                  </AvatarFallback>
+        <DrawerContent className="max-h-[90dvh] px-6 pt-4 pb-8 [&>[data-slot=drawer-content]]:overflow-y-auto">
+          <div>
+            <DrawerHeader className="flex-row items-center justify-between border-b border-border p-0 pb-3">
+              <DrawerTitle className="flex items-center gap-2 font-serif text-2xl font-semibold tracking-tight">
+                <Avatar className="-mx-2 size-13 after:hidden">
+                  <AvatarImage src="/veris-icon.png" alt="" />
+                  <AvatarFallback className="bg-primary text-primary-foreground">V</AvatarFallback>
                 </Avatar>
-                <div className="flex flex-col items-start gap-1.5">
-                  <span className="font-serif text-base font-bold leading-none text-foreground">
-                    VERIS
-                  </span>
-                  <span className="w-fit rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase leading-none tracking-[0.12em] text-primary">
-                    Helpdesk
-                  </span>
-                </div>
+                Helpdesk
               </DrawerTitle>
+              <button
+                type="button"
+                aria-label="Close menu"
+                onClick={() => setIsOpen(false)}
+                className="grid size-11 cursor-pointer place-items-center"
+              >
+                <X aria-hidden="true" size={20} />
+              </button>
             </DrawerHeader>
 
-            <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
+            <nav aria-label="Mobile navigation" className="flex flex-col py-3">
               {navigationItems.map((item) => {
                 const current = item.isCurrent(pathname);
-                const Icon = item.icon;
 
                 return (
                   <Link
@@ -67,28 +64,12 @@ export default function MobileDrawer() {
                     aria-current={current ? "page" : undefined}
                     onClick={() => setIsOpen(false)}
                     className={cn(
-                      "group relative flex items-center gap-3.5 overflow-hidden rounded-xl px-4 py-3 text-sm font-medium transition-colors duration-fast active:scale-98",
+                      "flex min-h-12 items-center gap-3 text-lg font-medium transition-colors hover:text-primary",
                       current
-                        ? "bg-primary/10 font-semibold text-primary"
-                        : "text-foreground hover:bg-muted",
+                        ? "font-semibold text-primary after:size-2 after:[border-radius:60%_40%_30%_70%/60%_30%_70%_40%] after:bg-secondary"
+                        : "text-foreground",
                     )}
                   >
-                    {current && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute bottom-1/4 left-0 top-1/4 w-1 rounded-r-full bg-primary"
-                      />
-                    )}
-
-                    <Icon
-                      aria-hidden="true"
-                      className={cn(
-                        "h-4 w-4 transition-colors",
-                        current
-                          ? "text-primary"
-                          : "text-muted-foreground group-hover:text-primary",
-                      )}
-                    />
                     {item.label}
                   </Link>
                 );
@@ -96,23 +77,15 @@ export default function MobileDrawer() {
             </nav>
           </div>
 
-          <div className="mt-6 border-t border-border pt-4">
-            <div className="mx-auto w-[calc(100%-1.5rem)] max-w-[16rem]">
-              <Link
-                href={primaryNavAction.href}
-                aria-current={isPrimaryCurrent ? "page" : undefined}
-                onClick={() => setIsOpen(false)}
-                className={cn(
-                  "flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-soft transition-all duration-fast hover:bg-primary/90 active:scale-[0.98]",
-                  isPrimaryCurrent &&
-                    "ring-2 ring-primary/30 ring-offset-2 ring-offset-card",
-                )}
-              >
-                <PrimaryIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
-                {primaryNavAction.label}
-              </Link>
-            </div>
-          </div>
+          <Link
+            href={primaryNavAction.href}
+            aria-current={isPrimaryCurrent ? "page" : undefined}
+            onClick={() => setIsOpen(false)}
+            className="flex items-center gap-2 border-t border-border pt-4 text-sm font-semibold text-primary underline-offset-4 aria-[current=page]:underline"
+          >
+            <PrimaryIcon aria-hidden="true" className="size-4 shrink-0" />
+            {primaryNavAction.label}
+          </Link>
         </DrawerContent>
       </Drawer>
     </div>

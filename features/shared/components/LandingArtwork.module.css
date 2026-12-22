@@ -1,0 +1,133 @@
+.left, .right {
+  position: absolute;
+  width: 27%;
+  height: min(33vw, 520px);
+  top: 50%;
+  translate: 0 -50%;
+}
+.left {left: -1.5%}
+.right {right: -1.5%}
+:is(.left,.right) button {
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  border-radius: 36%;
+}
+:is(.left,.right) button[type="button"][data-held] {cursor: grabbing; z-index: 3}
+:is(.left,.right) button[data-settling] {z-index: 2}
+:is(.left,.right) button:hover {z-index: 1}
+.paper {
+  display: block;
+  pointer-events: none;
+}
+.paper svg {
+  width: 100%;
+  pointer-events: none;
+  transition: rotate .32s ease-out;
+}
+:is(.left,.right) button[data-held] .paper {
+  filter: drop-shadow(3px 6px 5px rgb(44 44 36 / .23));
+}
+:is(.left,.right) button[data-settling] .paper {
+  animation: shadow-drop 490ms ease-out both;
+}
+.turned .paper svg {rotate: 100deg}
+@media(max-width:840px) {
+  .left,.right {width:26%;height:38vw}
+  .left {left:-6%}
+  .right {right:-6%}
+}
+@media(max-width:680px) {
+  .left,.right {width:100%;height:96px;translate:0;left:0}
+  .left {top:0}
+  .right {top:auto;bottom:0}
+  :is(.left,.right) button:nth-child(n+6) {display:none}
+  :is(.left,.right) button {
+    width:clamp(44px,14vw,76px) !important;
+    left:calc(10% + 20% * var(--i)) !important;
+    top:42% !important;
+  }
+  :is(.left,.right) button:nth-child(even) {top:65% !important}
+}
+@media(prefers-reduced-motion:no-preference) {
+  :is(.left,.right) button {animation:float calc(7s + var(--i) * .52s) ease-in-out calc(var(--i) * -1.72s) infinite}
+  :is(.left,.right) button:nth-child(even) {animation-direction:reverse}
+  .right button {animation-delay:calc(-3s - var(--i) * 1.2s)}
+  :is(.left,.right) button:is([data-held],[data-settling],:focus-visible) {animation-play-state: paused}
+  :is(.left,.right) button:not([data-held],[data-settling]):hover .paper svg {scale:1.04}
+}
+@media(prefers-reduced-motion:reduce) {
+  .paper svg {transition:none}
+  :is(.left,.right) button[data-settling] .paper {animation:none}
+}
+@keyframes float {
+  0%,100% {transform:translate(0,-4px) rotate(-3deg)}
+  35% {transform:translate(4px,6px) rotate(4deg)}
+  70% {transform:translate(-4px,-8px) rotate(1deg)}
+}
+.background {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:-1;
+}
+.background > div {position:sticky;top:0;height:100svh}
+.background svg {
+  position:absolute;
+  width:clamp(128px,19vw,344px);
+  fill:currentColor;
+  opacity:.105;
+  color:var(--sage);
+}
+.background svg:nth-child(1) {top:52%;left:-11%;--x:10px;--y:24px;--angle:5deg;--duration:32s;--delay:-11s}
+.background svg:nth-child(2) {top:14%;right:-12%;color:var(--sky);--x:18px;--y:20px;--angle:4deg;--duration:27s;--delay:-5s}
+.background svg:nth-child(3) {top:78%;right:-6%;color:var(--gold);--x:12px;--y:16px;--angle:5deg;--duration:23s;--delay:-17s}
+.background svg:nth-child(4) {top:-6%;left:8%;color:var(--red);width:8vw;--x:8px;--y:12px;--angle:8deg;--duration:19s;--delay:-8s}
+.background svg:nth-child(5) {top:42%;right:3%;color:var(--blue);width:5vw;--x:6px;--y:8px;--angle:7deg;--duration:17s;--delay:-2s}
+.background svg:nth-child(6) {top:83%;left:13%;color:var(--gold);width:7vw;--x:10px;--y:14px;--angle:9deg;--duration:21s;--delay:-13s}
+@media (max-width:680px) {
+  .background svg {opacity:.06;--travel:.5}
+  .background svg:nth-child(1) {left:-24%}
+  .background svg:nth-child(2),.background svg:nth-child(3) {right:-22%}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .background svg {animation:drift var(--duration) ease-in-out var(--delay) infinite}
+  .background svg:nth-child(even) {animation-direction:reverse}
+  @supports (animation-timeline: scroll()) {
+    .background > div {
+      animation: glide linear both;
+      animation-timeline:scroll(root);
+    }
+  }
+  :global(body):has(:global([role="dialog"]), :global(dialog[open])) :is(.left,.right) button,
+  :global(body):has(:global([role="dialog"]), :global(dialog[open])) .background svg {
+    animation-play-state: paused;
+  }
+}
+@keyframes drift {
+  0%,100% {transform:translate(0, 0) rotate(0)}
+  25% {transform:translate(calc(var(--x) * var(--travel, 1) * .5), calc(var(--y) * var(--travel, 1) * -.5)) rotate(var(--angle))}
+  50% {transform:translate(calc(var(--x) * var(--travel, 1) * -.5), calc(var(--y) * var(--travel, 1) * -.5)) rotate(0)}
+  75% {transform:translate(calc(var(--x) * var(--travel, 1) * -.5), calc(var(--y) * var(--travel, 1) * .5)) rotate(calc(var(--angle) * -1))}
+}
+@keyframes shadow-drop {
+  from {filter:drop-shadow(3px 6px 5px rgb(44 44 36 / .23))}
+  to {filter:drop-shadow(0 0 0 transparent)}
+}
+@keyframes glide {
+  0% {translate:0 0}
+  33% {translate:3vw -16vh}
+  66% {translate:-3vw 12vh}
+  100% {translate:0 -12vh}
+}
+
+.left.compact, .right.compact { width: min(19%, 210px); height:180px; }
+.left.compact {left:0}
+.right.compact {right:0}
+@media(max-width:680px) {
+  .left.compact,.right.compact {position:relative;width:100%;height:146px;top:auto;bottom:auto}
+  :is(.left,.right).compact button {width:66px !important;left:50% !important;top:50% !important}
+}
