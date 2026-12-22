@@ -31,7 +31,7 @@ export function TicketFiltersBar({ filters, onChange, onClear }: TicketFiltersBa
   const searchRef = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/40 p-3 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3 sm:flex-row sm:items-center">
       {/* Search */}
       <div className="relative flex-1 min-w-0 sm:max-w-xs">
         <Search

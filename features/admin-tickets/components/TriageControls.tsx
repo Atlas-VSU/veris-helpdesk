@@ -73,7 +73,7 @@ export function TriageControls({
   return (
     <section
       aria-labelledby="ticket-triage-heading"
-      className="rounded-2xl border border-border bg-card p-5 text-card-foreground"
+      className="rounded-paper border border-border bg-card p-5 text-card-foreground"
     >
       <div className="flex items-center justify-between gap-3 border-b border-border pb-4">
         <div className="flex items-center gap-2.5">
@@ -86,7 +86,7 @@ export function TriageControls({
           <div>
             <h2
               id="ticket-triage-heading"
-              className="font-serif text-base font-bold leading-tight text-foreground"
+              className="tracking-tight text-base font-bold leading-tight text-foreground"
             >
               Ticket triage
             </h2>

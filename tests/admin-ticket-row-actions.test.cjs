@@ -69,7 +69,7 @@ test("each ticket row ends with the action menu and the subject link still works
     },
   });
   const html = renderToStaticMarkup(React.createElement("table", null, React.createElement("tbody", null,
-    React.createElement(TicketRow, { ticket, isSelected: false, onSelectChange: () => {} }))));
+    React.createElement(TicketRow, { ticket }))));
 
   assert.match(html, /href="\/admin\/tickets\/TCK-2026-00001"/);
   assert.match(html, /<td[^>]*><span data-actions="TCK-2026-00001"><\/span><\/td><\/tr>/);

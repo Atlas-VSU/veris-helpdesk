@@ -9,7 +9,6 @@ export { TicketFiltersBar } from "./components/TicketFiltersBar";
 export { TicketTable } from "./components/TicketTable";
 export { TicketRow } from "./components/TicketRow";
 export { TicketPagination } from "./components/TicketPagination";
-export { BulkActionsBar } from "./components/BulkActionsBar";
 
 // Hooks
 export { useTickets } from "./hooks/useTickets";

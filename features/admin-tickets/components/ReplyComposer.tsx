@@ -72,7 +72,7 @@ export function ReplyComposer({
   return (
     <section
       aria-labelledby="reply-composer-heading"
-      className="rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6"
+      className="rounded-paper border border-border bg-card p-5 text-card-foreground sm:p-6"
     >
       <div className="flex items-start gap-3 border-b border-border pb-4">
         <span
@@ -84,7 +84,7 @@ export function ReplyComposer({
         <div className="min-w-0">
           <h2
             id="reply-composer-heading"
-            className="font-serif text-lg font-bold leading-tight text-foreground"
+            className="tracking-tight text-lg font-bold leading-tight text-foreground"
           >
             Reply to client
           </h2>

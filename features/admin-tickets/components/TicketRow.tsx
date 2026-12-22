@@ -5,39 +5,19 @@
 "use client";
 
 import Link from "next/link";
-import { Checkbox } from "@/components/ui/checkbox";
 import { StatusBadge } from "./StatusBadge";
 import { PriorityBadge } from "./PriorityBadge";
 import { TicketRowActions } from "./TicketRowActions";
-import { cn } from "@/lib/utils";
 import { initials, formatRelativeTime, formatFullDate } from "../utils/format";
 import type { TicketRowProps } from "../types/props";
 
-export function TicketRow({ ticket, isSelected, onSelectChange }: TicketRowProps) {
+export function TicketRow({ ticket }: TicketRowProps) {
   const timeAgo = formatRelativeTime(ticket.updated_at);
   const fullDate = formatFullDate(ticket.updated_at);
   const avatarLetters = initials(ticket.full_name);
 
   return (
-    <tr
-      className={cn(
-        "group/row border-b border-border transition-colors duration-fast",
-        isSelected
-          ? "bg-accent/40"
-          : "hover:bg-muted/50"
-      )}
-    >
-      {/* Checkbox */}
-      {/* <td className="py-4 pl-4 pr-2 align-middle w-12">
-        <Checkbox
-          id={`select-${ticket.id}`}
-          checked={isSelected}
-          onCheckedChange={(v) => onSelectChange(Boolean(v))}
-          aria-label={`Select ticket ${ticket.ticket_number}`}
-          className="border-border data-checked:bg-primary data-checked:text-primary-foreground"
-        />
-      </td> */}
-
+    <tr className="group/row border-b border-border transition-colors duration-fast hover:bg-muted/50">
       {/* Ticket Number */}
       <td className="py-4 px-3 align-middle">
         <span className="font-mono text-xs text-muted-foreground">

@@ -65,8 +65,8 @@ export function TicketsView() {
       <header className="sticky top-0 z-sticky flex-none border-b border-border bg-background/80 backdrop-blur-md px-6 md:px-12 py-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="font-serif text-2xl font-bold text-foreground leading-tight">
-              Tickets Management
+            <h1 className="text-2xl font-semibold leading-tight tracking-[-0.04em] text-foreground sm:text-3xl">
+              <span className="text-primary">Tickets</span> Management
             </h1>
             <p className="mt-0.5 text-sm text-muted-foreground">
               View, filter, and manage all support requests.
@@ -92,7 +92,7 @@ export function TicketsView() {
         aria-label="Ticket list"
       >
         {showInitialLoading && (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card px-6 py-16 text-center shadow-soft">
+          <div className="flex flex-col items-center justify-center rounded-paper border border-border bg-card px-6 py-16 text-center">
             <Loader2
               aria-hidden="true"
               className="size-6 animate-spin text-primary"
@@ -106,7 +106,7 @@ export function TicketsView() {
         {showErrorState && (
           <div
             role="alert"
-            className="flex flex-col items-center justify-center rounded-xl border border-destructive/30 bg-destructive/10 px-6 py-12 text-center"
+            className="flex flex-col items-center justify-center rounded-2xl border border-destructive/30 bg-destructive/10 px-6 py-12 text-center"
           >
             <AlertCircle
               aria-hidden="true"
@@ -128,7 +128,7 @@ export function TicketsView() {
         )}
 
         {showEmptyState && (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card px-6 py-16 text-center shadow-soft">
+          <div className="flex flex-col items-center justify-center rounded-paper border border-border bg-card px-6 py-16 text-center">
             <Inbox
               aria-hidden="true"
               className="size-8 text-muted-foreground"
