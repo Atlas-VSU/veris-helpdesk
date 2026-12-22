@@ -73,7 +73,7 @@ export function TicketReplyForm({ ticketNumber, closed, onSent }: {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-3xl border border-border bg-card p-5 sm:p-7" aria-busy={sending}>
+    <form onSubmit={submit} className="space-y-3 rounded-paper border border-border bg-card p-5 sm:p-7" aria-busy={sending}>
       <label htmlFor="ticket-reply" className="font-semibold">Reply to support</label>
       <Textarea id="ticket-reply" value={draft} onChange={(event) => setDraft(event.target.value)} disabled={sending || closed} rows={5} aria-describedby="reply-feedback" />
       {closed && <p>This ticket is closed and cannot receive replies.</p>}

@@ -32,7 +32,7 @@ export function TicketDetailView({ ticket, onReplySent }: TicketDetailViewProps)
       </Link>
 
       <article aria-labelledby="ticket-heading" className="mt-5 space-y-6">
-        <header className="rounded-3xl border border-border bg-card p-5 text-card-foreground sm:p-8">
+        <header className="rounded-paper border border-border bg-card p-5 text-card-foreground sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
               <p className="font-mono text-sm font-bold tracking-wide text-primary">
@@ -40,7 +40,7 @@ export function TicketDetailView({ ticket, onReplySent }: TicketDetailViewProps)
               </p>
               <h1
                 id="ticket-heading"
-                className="mt-2 break-words font-serif text-3xl font-semibold text-[var(--palette-dark-olive)] sm:text-4xl"
+                className="mt-2 break-words text-3xl font-semibold tracking-[-0.04em] text-foreground sm:text-4xl"
               >
                 {ticket.subject}
               </h1>
@@ -63,7 +63,7 @@ export function TicketDetailView({ ticket, onReplySent }: TicketDetailViewProps)
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(17rem,0.8fr)]">
           <section
             aria-labelledby="ticket-issue-heading"
-            className="rounded-3xl border border-border bg-card p-5 text-card-foreground sm:p-7"
+            className="rounded-paper border border-border bg-card p-5 text-card-foreground sm:p-7"
           >
             <div className="flex items-center gap-3 border-b border-border pb-5">
               <span className="flex size-10 items-center justify-center rounded-full bg-accent text-accent-foreground">
@@ -101,7 +101,7 @@ export function TicketDetailView({ ticket, onReplySent }: TicketDetailViewProps)
           <aside className="space-y-6">
             <section
               aria-labelledby="ticket-requester-heading"
-              className="rounded-3xl border border-border bg-card p-5 text-card-foreground sm:p-6"
+              className="rounded-paper border border-border bg-card p-5 text-card-foreground sm:p-6"
             >
               <div className="flex items-center gap-3">
                 <UserRound aria-hidden="true" className="size-5 text-primary" />
@@ -115,7 +115,7 @@ export function TicketDetailView({ ticket, onReplySent }: TicketDetailViewProps)
 
             <section
               aria-labelledby="ticket-attachments-heading"
-              className="rounded-3xl border border-border bg-card p-5 text-card-foreground sm:p-6"
+              className="rounded-paper border border-border bg-card p-5 text-card-foreground sm:p-6"
             >
               <div className="flex items-center gap-3">
                 <Paperclip aria-hidden="true" className="size-5 text-primary" />

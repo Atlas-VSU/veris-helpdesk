@@ -15,7 +15,7 @@ export function TicketMessageThread({ messages, attachments, onUnauthorized }: T
   return (
     <section
       aria-labelledby="ticket-conversation-heading"
-      className="rounded-3xl border border-border bg-card p-5 text-card-foreground sm:p-7"
+      className="rounded-paper border border-border bg-card p-5 text-card-foreground sm:p-7"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5">
         <div className="flex items-center gap-3">

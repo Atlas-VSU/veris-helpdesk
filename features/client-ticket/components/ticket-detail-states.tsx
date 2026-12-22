@@ -15,11 +15,11 @@ function TicketStateShell({
 }) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 items-center px-4 py-12 sm:px-6 sm:py-16">
-      <section className="w-full rounded-3xl border border-border bg-card p-6 text-center text-card-foreground sm:p-10">
+      <section className="w-full rounded-paper border border-border bg-card p-6 text-center text-card-foreground sm:p-10">
         <span className="mx-auto flex size-14 items-center justify-center rounded-full border border-border bg-muted text-primary">
           {icon}
         </span>
-        <h1 className="mt-5 font-serif text-3xl font-semibold text-[var(--palette-dark-olive)]">
+        <h1 className="mt-5 text-3xl font-semibold tracking-[-0.04em] text-foreground">
           {title}
         </h1>
         <p className="mx-auto mt-3 max-w-xl leading-7 text-muted-foreground">{description}</p>
@@ -41,16 +41,16 @@ export function TicketDetailLoading() {
       </p>
       <div className="motion-safe:animate-pulse">
         <div className="h-11 w-40 rounded-lg bg-muted" />
-        <div className="mt-5 rounded-3xl border border-border bg-card p-5 sm:p-8">
+        <div className="mt-5 rounded-paper border border-border bg-card p-5 sm:p-8">
           <div className="h-4 w-36 rounded bg-muted" />
           <div className="mt-4 h-10 w-3/4 rounded bg-muted" />
           <div className="mt-7 h-5 w-1/2 rounded bg-muted" />
         </div>
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(17rem,0.8fr)]">
-          <div className="h-72 rounded-3xl border border-border bg-card" />
-          <div className="h-72 rounded-3xl border border-border bg-card" />
+          <div className="h-72 rounded-paper border border-border bg-card" />
+          <div className="h-72 rounded-paper border border-border bg-card" />
         </div>
-        <div className="mt-6 h-64 rounded-3xl border border-border bg-card" />
+        <div className="mt-6 h-64 rounded-paper border border-border bg-card" />
       </div>
     </main>
   );

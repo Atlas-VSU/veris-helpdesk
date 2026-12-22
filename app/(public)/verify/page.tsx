@@ -9,11 +9,11 @@ export default async function VerifyPage() {
   return (
     <main className="mx-auto min-w-0 w-full max-w-xl overflow-x-clip px-4 py-10 sm:px-6 sm:py-16">
       <header className="mb-8 text-center">
-        <h1 className="font-serif text-3xl font-semibold text-[var(--palette-dark-olive)] sm:text-4xl">
-          Verify your email
+        <h1 className="text-balance text-4xl font-semibold leading-none tracking-[-0.055em] sm:text-5xl">
+          Verify your <span className="text-primary">email</span>
         </h1>
         <p className="mt-3 text-base leading-7 text-muted-foreground">
-          Access your support tickets with a verification code sent to your email.
+          Enter a six-digit code to access your support tickets.
         </p>
       </header>
       <EmailVerificationFlow />

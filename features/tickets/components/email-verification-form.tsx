@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { Mail } from "lucide-react";
+import { CardArtwork } from "@/features/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -109,17 +109,15 @@ export function EmailVerificationForm({ onCodeRequested }: EmailVerificationForm
       onSubmit={handleSubmit}
       aria-label="Email verification"
       aria-busy={isSubmitting}
-      className="min-w-0 rounded-3xl border border-border bg-card p-6 text-card-foreground shadow-soft sm:p-10"
+      className="relative isolate min-w-0 overflow-hidden rounded-paper border border-border bg-card p-6 pt-16 text-card-foreground sm:p-9 sm:pt-16"
     >
-      <div className="mb-6 flex size-14 items-center justify-center rounded-full border border-border bg-[var(--palette-moss)]/10 text-primary">
-        <Mail aria-hidden="true" className="size-6" />
-      </div>
+      <CardArtwork />
 
       <Label htmlFor="verification-email" className="text-sm font-bold">
         Email address
       </Label>
       <p id="verification-email-hint" className="mt-2 text-sm leading-6 text-muted-foreground">
-        Use the email address you provided when submitting your ticket.
+        Use the address associated with your ticket.
       </p>
       <Input
         autoFocus

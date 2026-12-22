@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { KeyRound } from "lucide-react";
+import { CardArtwork } from "@/features/shared";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -190,13 +190,11 @@ export function OtpVerificationForm({
       onSubmit={handleSubmit}
       aria-label="Code verification"
       aria-busy={isBusy}
-      className="min-w-0 rounded-3xl border border-border bg-card p-6 text-card-foreground shadow-soft sm:p-10"
+      className="relative isolate min-w-0 overflow-hidden rounded-paper border border-border bg-card p-6 pt-16 text-card-foreground sm:p-9 sm:pt-16"
     >
-      <div className="mb-6 flex size-14 items-center justify-center rounded-full border border-border bg-[var(--palette-moss)]/10 text-primary">
-        <KeyRound aria-hidden="true" className="size-6" />
-      </div>
+      <CardArtwork />
 
-      <h2 className="font-serif text-2xl font-semibold text-[var(--palette-dark-olive)]">
+      <h2 className="font-serif text-[1.75rem] font-semibold leading-tight tracking-tight">
         Enter verification code
       </h2>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -234,7 +232,7 @@ export function OtpVerificationForm({
           aria-invalid={hasCodeInputError}
           aria-describedby={`verification-code-hint verification-code-status${verificationError ? " verification-code-error" : ""}`}
           placeholder="000000"
-          className="mt-3 h-14 text-center font-mono text-2xl tracking-[0.5em] tabular-nums aria-invalid:border-destructive"
+          className="mt-3 h-14 text-center font-mono text-[1.5rem] tracking-[0.5em] tabular-nums aria-invalid:border-destructive"
         />
       </div>
 
