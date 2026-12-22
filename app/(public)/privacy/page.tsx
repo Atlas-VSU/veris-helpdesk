@@ -4,17 +4,39 @@ import { PrivacyBackButton } from "@/features/privacy/components/privacy-back-bu
 import { PrivacyPolicySections } from "@/features/privacy/components/privacy-policy-sections";
 import { privacyPolicy } from "@/features/privacy/data/privacy-policy";
 
+import { CompactIntro } from "@/features/shared";
+
 export default function PrivacyPage() {
+  const contents = (
+    <ul className="mt-3 grid gap-0.5 leading-snug">
+      {privacyPolicy.sections.map(({ heading }, index) => (
+        <li key={heading}>
+          <a className="block py-2 underline-offset-4 hover:text-primary hover:underline" href={`#section-${index + 1}`}>{heading}</a>
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-16 text-[var(--palette-charcoal-olive)]">
-      <div className="rounded-3xl border border-[var(--palette-stone)] bg-[var(--palette-warm-white)] p-6 shadow-soft md:p-10">
-        <h1 className="mb-4 font-serif text-4xl font-semibold text-[var(--palette-dark-olive)]">
-          {privacyPolicy.title}
-        </h1>
-        <PrivacyPolicySections />
-        <PrivacyBackButton className="mt-4 inline-flex rounded-md bg-[var(--palette-dark-olive)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--palette-moss)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--palette-moss)] focus-visible:ring-offset-2">
-          {privacyPolicy.contact.actionLabel}
-        </PrivacyBackButton>
+    <main>
+      <CompactIntro title={<>Privacy <span>Policy</span></>}>
+        {privacyPolicy.status}
+      </CompactIntro>
+      <div className="mx-auto grid w-[92%] max-w-6xl items-start gap-6 pb-20 min-[960px]:grid-cols-[15rem_minmax(0,1fr)] min-[960px]:gap-12">
+        <nav aria-label="On this page" className="sticky top-26 hidden max-h-[calc(100dvh-8rem)] overflow-y-auto border-l border-border py-2 pr-3 pl-4 min-[960px]:block">
+          <p className="font-bold text-primary">On this page</p>
+          {contents}
+        </nav>
+        <details className="rounded-2xl border border-border bg-card px-5 py-4 min-[960px]:hidden">
+          <summary className="cursor-pointer font-bold text-primary">On this page</summary>
+          <nav aria-label="On this page">{contents}</nav>
+        </details>
+        <article aria-label={privacyPolicy.title} className="min-w-0 rounded-paper border border-border bg-card p-[clamp(20px,4vw,44px)] text-[1.0625rem] leading-[1.7] shadow-soft [overflow-wrap:anywhere]">
+          <PrivacyPolicySections />
+          <PrivacyBackButton className="mt-5 inline-flex min-h-11 items-center rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:bg-foreground">
+            {privacyPolicy.contact.actionLabel}
+          </PrivacyBackButton>
+        </article>
       </div>
     </main>
   );

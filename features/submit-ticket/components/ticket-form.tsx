@@ -88,7 +88,7 @@ export function TicketForm({
 
   return (
     <form
-      className="rounded-3xl border border-border bg-card p-6 shadow-soft md:p-10"
+      className="text-foreground"
       noValidate
       onSubmit={onSubmit}
     >
@@ -106,7 +106,7 @@ export function TicketForm({
       <div className="space-y-8">
         {/* Section 1: Contact Information */}
         <section aria-labelledby="contact-section-heading" className="space-y-5">
-          <h2 className="font-serif text-lg font-semibold text-foreground" id="contact-section-heading">
+          <h2 className="font-serif text-[1.5rem] font-semibold leading-tight tracking-tight sm:text-[1.75rem] text-foreground" id="contact-section-heading">
             1. Contact Information
           </h2>
 
@@ -161,7 +161,7 @@ export function TicketForm({
 
           <div className="grid gap-5 md:grid-cols-2">
             <fieldset className="flex flex-col gap-1.5">
-              <legend className="text-xs font-bold uppercase tracking-[0.04em] text-foreground">
+              <legend className="text-sm font-bold text-foreground">
                 User Type <span aria-hidden="true" className="text-destructive">*</span>
               </legend>
               <div className="grid h-11 grid-cols-2 gap-1 rounded-lg border border-border bg-muted/60 p-1" role="radiogroup">
@@ -233,7 +233,7 @@ export function TicketForm({
 
         {/* Section 2: Issue Details */}
         <section aria-labelledby="issue-section-heading" className="space-y-5 border-t border-border pt-8">
-          <h2 className="font-serif text-lg font-semibold text-foreground" id="issue-section-heading">
+          <h2 className="font-serif text-[1.5rem] font-semibold leading-tight tracking-tight sm:text-[1.75rem] text-foreground" id="issue-section-heading">
             2. Issue Details
           </h2>
 
@@ -305,7 +305,7 @@ export function TicketForm({
             aria-invalid={Boolean(errorMessage("priority"))}
             className="flex flex-col gap-2"
           >
-            <legend className="text-xs font-bold uppercase tracking-[0.04em] text-foreground">
+            <legend className="text-sm font-bold text-foreground">
               Priority Level <span aria-hidden="true" className="text-destructive">*</span>
             </legend>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup">
@@ -348,7 +348,7 @@ export function TicketForm({
 
         {/* Section 3: Attachments & Verification */}
         <section aria-labelledby="verification-section-heading" className="space-y-6 border-t border-border pt-8">
-          <h2 className="font-serif text-lg font-semibold text-foreground" id="verification-section-heading">
+          <h2 className="font-serif text-[1.5rem] font-semibold leading-tight tracking-tight sm:text-[1.75rem] text-foreground" id="verification-section-heading">
             3. Attachments &amp; Verification
           </h2>
 
@@ -401,11 +401,11 @@ export function TicketForm({
           <fieldset
             aria-describedby={errorMessage("captcha") ? "captcha-error" : undefined}
             aria-invalid={Boolean(errorMessage("captcha"))}
-            className="focus:outline-none"
+            className="min-w-0 overflow-x-auto focus:outline-none"
             id="captcha-section"
             tabIndex={-1}
           >
-            <legend className="mb-2 text-xs font-bold uppercase tracking-[0.04em] text-foreground">
+            <legend className="mb-2 text-sm font-bold text-foreground">
               Spam protection <span aria-hidden="true" className="text-destructive">*</span>
             </legend>
             <TurnstileWidget onError={onCaptchaError} onTokenChange={onCaptchaTokenChange} resetKey={captchaResetKey} />
@@ -434,7 +434,7 @@ export function TicketForm({
               Clear form
             </Button>
             <Button
-              className="min-h-11 bg-primary px-6 font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 focus-visible:ring-ring"
+              className="min-h-11 bg-primary px-6 font-semibold text-primary-foreground hover:bg-foreground focus-visible:ring-ring"
               disabled={isSubmitting || isValidatingAttachment}
               type="submit"
             >

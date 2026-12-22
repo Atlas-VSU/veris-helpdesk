@@ -1,0 +1,51 @@
+.folder {
+  position: relative;
+  max-width: 50rem;
+  margin: 24px auto 0;
+  background: var(--gold);
+  padding: 16px;
+  border-radius: 0 20px 20px 20px;
+  box-shadow: 0 12px 24px -12px rgb(44 44 36 / .24);
+}
+.folder::before {
+  content: "";
+  position:absolute;
+  width: 38%;
+  height: 24px;
+  bottom:100%;
+  left:0;
+  border-radius:16px 28px 0 0;
+  background: inherit;
+}
+.folder form {
+  --paper-margin: 48px;
+  background:
+    linear-gradient(color-mix(in srgb, var(--secondary) 40%, transparent) 0 0)
+      var(--paper-margin) 0 / 1px 100% no-repeat,
+    var(--card);
+  padding: 32px 32px 32px calc(var(--paper-margin) + 24px);
+  border-radius: 3px;
+  box-shadow:
+    0 2px 5px rgb(44 44 36 / .12),
+    3px -4px 0 var(--muted),
+    4px -5px 0 rgb(44 44 36 / .12),
+    -2px -8px 0 var(--background),
+    -2px -9px 1px rgb(44 44 36 / .12);
+}
+.folder h2 { position: relative; }
+.folder h2::before {
+  content: "";
+  position: absolute;
+  left: -54px;
+  top: .4em;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: inset 1px 2px 3px rgb(44 44 36 / .24), 0 0 0 1px rgb(44 44 36 / .08);
+}
+@media (max-width: 639px) {
+  .folder { padding: 12px 8px 8px; }
+  .folder form { --paper-margin: 20px; padding: 20px 12px 20px 32px; }
+  .folder h2::before { left: -26px; width: 9px; height: 9px; }
+}

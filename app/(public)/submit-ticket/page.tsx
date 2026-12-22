@@ -1,5 +1,7 @@
 "use client";
 
+import { CompactIntro } from "@/features/shared";
+import styles from "@/features/submit-ticket/components/ticket-folder.module.css";
 import { AlertCircle } from "lucide-react";
 import { useSubmitTicket } from "@/features/submit-ticket/hooks/use-submit-ticket";
 import { TicketForm } from "@/features/submit-ticket/components/ticket-form";
@@ -35,25 +37,26 @@ export default function SubmitTicketPage() {
   } = useSubmitTicket();
 
   const content = hasSubmitted && ticketNumber && submittedData ? (
-    <TicketSuccessState
-      ticketNumber={ticketNumber}
-      email={submittedData.email}
-      subject={submittedData.subject}
-      service={submittedData.service}
-      priority={submittedData.priority}
-      description={submittedData.description}
-      onSubmitAnother={handleMakeAnotherTicket}
-    />
+    <div className="pt-12">
+      <TicketSuccessState
+        ticketNumber={ticketNumber}
+        email={submittedData.email}
+        subject={submittedData.subject}
+        service={submittedData.service}
+        priority={submittedData.priority}
+        description={submittedData.description}
+        onSubmitAnother={handleMakeAnotherTicket}
+      />
+    </div>
   ) : (
-    <div className="mx-auto max-w-3xl">
-      <div className="mb-8 text-center">
-        <h1 className="font-serif text-4xl font-semibold tracking-tight text-foreground md:text-5xl">Submit a Ticket</h1>
-        <p className="mt-3 text-base leading-7 text-muted-foreground md:text-lg">We&apos;re here to help. Tell us what you need, and we&apos;ll get back to you shortly.</p>
-      </div>
+    <>
+      <CompactIntro title={<>Submit a <span>Ticket</span></>}>
+        Describe the issue and include any details that will help us reproduce it.
+      </CompactIntro>
 
       {error && (
         <div
-          className="mb-6 flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm font-medium text-destructive"
+          className="mx-auto mb-6 flex max-w-3xl items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm font-medium text-destructive"
           role="alert"
         >
           <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -61,37 +64,37 @@ export default function SubmitTicketPage() {
         </div>
       )}
 
-      <TicketForm
-        formData={formData}
-        errors={errors}
-        attachmentPreviewUrl={attachmentPreviewUrl}
-        fileName={fileName}
-        fileSize={fileSize}
-        fileInputKey={fileInputKey}
-        hasDraftContent={hasDraftContent}
-        isAttachmentRejected={isAttachmentRejected}
-        isValidatingAttachment={isValidatingAttachment}
-        isSubmitting={isSubmitting}
-        onCancel={handleMakeAnotherTicket}
-        onConsentChange={handleConsentChange}
-        onFileChange={handleFileChange}
-        onClearFile={handleClearFile}
-        onDropFile={handleDropFile}
-        captchaResetKey={captchaResetKey}
-        onCaptchaError={handleCaptchaError}
-        onCaptchaTokenChange={handleCaptchaTokenChange}
-        onInputChange={handleInputChange}
-        onSelectChange={handleSelectChange}
-        onSubmit={handleSubmit}
-      />
-    </div>
+      <div className={styles.folder}>
+        <TicketForm
+          formData={formData}
+          errors={errors}
+          attachmentPreviewUrl={attachmentPreviewUrl}
+          fileName={fileName}
+          fileSize={fileSize}
+          fileInputKey={fileInputKey}
+          hasDraftContent={hasDraftContent}
+          isAttachmentRejected={isAttachmentRejected}
+          isValidatingAttachment={isValidatingAttachment}
+          isSubmitting={isSubmitting}
+          onCancel={handleMakeAnotherTicket}
+          onConsentChange={handleConsentChange}
+          onFileChange={handleFileChange}
+          onClearFile={handleClearFile}
+          onDropFile={handleDropFile}
+          captchaResetKey={captchaResetKey}
+          onCaptchaError={handleCaptchaError}
+          onCaptchaTokenChange={handleCaptchaTokenChange}
+          onInputChange={handleInputChange}
+          onSelectChange={handleSelectChange}
+          onSubmit={handleSubmit}
+        />
+      </div>
+    </>
   );
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 md:px-12 md:py-12">
-        {content}
-      </main>
-    </div>
+    <main className="px-4 pb-16 sm:px-6">
+      {content}
+    </main>
   );
 }
