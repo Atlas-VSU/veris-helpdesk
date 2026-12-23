@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import MobileDrawer from "./MobileDrawer";
 import DesktopNavigation from "./DesktopNavigation";
+import styles from "./PublicMotion.module.css";
 
 export function ClientNavbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -18,6 +19,7 @@ export function ClientNavbar() {
   return (
     <header
       className={cn(
+        styles.navbar,
         "sticky top-0 z-sticky border-b motion-safe:transition-colors",
         scrolled
           ? "border-border/60 bg-background/90 backdrop-blur-xl supports-backdrop-filter:bg-background/75"

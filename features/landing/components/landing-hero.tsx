@@ -7,9 +7,7 @@ export function LandingHero() {
   return (
     <section className={styles.stage}>
       <div className={styles.copy}>
-        <h1>
-          How can <span className="block text-primary">we help?</span>
-        </h1>
+        <h1 className="text-primary">How can we help?</h1>
         <p className="mt-5 max-w-[56ch] text-[clamp(1rem,1.3vw,1.1875rem)] leading-[1.55] text-pretty">
           Submit a ticket to report an issue. If you already have a ticket, check its status or reply to the team.
         </p>

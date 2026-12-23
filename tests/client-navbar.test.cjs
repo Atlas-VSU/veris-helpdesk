@@ -61,6 +61,7 @@ function renderMobileDrawer(pathname) {
 function renderFooter() {
   const { Footer } = loadTs("features/shared/components/Footer.tsx", {
     "next/link": createLinkMock(),
+    "./PublicMotion.module.css": {},
   });
   return renderToStaticMarkup(React.createElement(Footer));
 }

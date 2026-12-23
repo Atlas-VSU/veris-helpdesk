@@ -36,7 +36,7 @@
 @media (max-width: 680px) {
   .stage { padding: 124px 0 112px; }
   .copy { width: 88%; text-align: center; }
-  .copy h1 { font-size: clamp(2.25rem, 9.6vw, 3.5rem); }
+  .copy h1 { font-size: clamp(1.75rem, 9.6vw, 3.5rem); }
   .actions { justify-content: center; gap: 16px; }
 }
 

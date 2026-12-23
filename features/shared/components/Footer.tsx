@@ -1,4 +1,5 @@
 import Link from "next/link";
+import styles from "./PublicMotion.module.css";
 
 export function Footer() {
   return (
@@ -7,14 +8,14 @@ export function Footer() {
         <Link
           href="/"
           aria-label="VERIS Helpdesk home"
-          className="w-fit font-serif text-2xl tracking-tight text-primary underline-offset-4 hover:underline"
+          className={`${styles.footerBrand} w-fit font-serif text-2xl tracking-tight text-primary underline-offset-4 hover:underline`}
         >
           VERIS Helpdesk
         </Link>
 
         <nav
           aria-label="Footer navigation"
-          className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-foreground"
+          className={`${styles.footerNav} flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-foreground`}
         >
           <Link
             href="/privacy"
@@ -38,7 +39,7 @@ export function Footer() {
           </Link>
         </nav>
 
-        <div className="flex flex-col items-center justify-between gap-3 border-t border-border pt-5 text-center sm:col-span-2 sm:flex-row-reverse">
+        <div className={`${styles.footerLower} flex flex-col items-center justify-between gap-3 border-t border-border pt-5 text-center sm:col-span-2 sm:flex-row-reverse`}>
           <a href="#" className="text-sm underline-offset-4 hover:underline">
             Back to top &uarr;
           </a>
