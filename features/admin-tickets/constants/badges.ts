@@ -25,8 +25,8 @@ export const STATUS_CONFIG: Record<
     },
     waiting_for_client: {
         label: "Awaiting Reply",
-        className: "bg-warning text-warning-foreground",
-        dotClass: "bg-warning-foreground",
+        className: "bg-status-awaiting-reply text-status-awaiting-reply-foreground",
+        dotClass: "bg-status-awaiting-reply-foreground",
     },
     resolved: {
         label: "Resolved",
@@ -55,7 +55,7 @@ export const PRIORITY_CONFIG: Record<
     },
     high: {
         label: "High",
-        className: "bg-warning text-warning-foreground",
+        className: "bg-priority-high/15 text-priority-high-foreground before:mr-1.5 before:inline-block before:size-1.5 before:rounded-full before:bg-priority-high before:content-['']",
     },
     urgent: {
         label: "Urgent",

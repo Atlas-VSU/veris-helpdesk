@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AttachmentDownloadList, groupTicketAttachments } from "@/features/ticket-attachments";
 import { TicketReplyForm } from "./ticket-reply-form";
-import { ArrowLeft, CalendarDays, FileText, Paperclip, UserRound } from "lucide-react";
+import { CalendarDays, ChevronRight, FileText, Paperclip, UserRound } from "lucide-react";
 import type { ClientTicketDetail } from "@/features/client-ticket/schemas/ticket-detail";
 import {
   formatTicketDate,
@@ -23,24 +23,27 @@ export function TicketDetailView({ ticket, onReplySent }: TicketDetailViewProps)
   const { submissionAttachments } = groupTicketAttachments(ticket.attachments, messageIds);
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <Link
-        href="/tickets"
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-bold text-link underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        Back to all tickets
-      </Link>
+      <nav aria-label="Breadcrumb" className="min-w-0">
+        <ol className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+          <li>
+            <Link href="/tickets" className="font-bold text-link underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+              My Tickets
+            </Link>
+          </li>
+          <li aria-hidden="true"><ChevronRight className="size-4 text-muted-foreground" /></li>
+          <li aria-current="page" className="min-w-0 break-all font-mono text-muted-foreground">
+            {ticket.ticket_number}
+          </li>
+        </ol>
+      </nav>
 
       <article aria-labelledby="ticket-heading" className="mt-5 space-y-6">
         <header className="rounded-paper border border-border bg-card p-5 text-card-foreground sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
-              <p className="font-mono text-sm font-bold tracking-wide text-primary">
-                {ticket.ticket_number}
-              </p>
               <h1
                 id="ticket-heading"
-                className="mt-2 break-words text-3xl font-semibold tracking-[-0.04em] text-foreground sm:text-4xl"
+                className="break-words [overflow-wrap:anywhere] font-serif text-3xl font-semibold tracking-[-0.04em] text-primary sm:text-4xl"
               >
                 {ticket.subject}
               </h1>
@@ -63,7 +66,7 @@ export function TicketDetailView({ ticket, onReplySent }: TicketDetailViewProps)
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(17rem,0.8fr)]">
           <section
             aria-labelledby="ticket-issue-heading"
-            className="rounded-paper border border-border bg-card p-5 text-card-foreground sm:p-7"
+            className="min-w-0 rounded-paper border border-border bg-card p-5 text-card-foreground sm:p-7"
           >
             <div className="flex items-center gap-3 border-b border-border pb-5">
               <span className="flex size-10 items-center justify-center rounded-full bg-accent text-accent-foreground">
@@ -74,24 +77,24 @@ export function TicketDetailView({ ticket, onReplySent }: TicketDetailViewProps)
               </h2>
             </div>
 
-            <dl className="mt-5 grid gap-5 sm:grid-cols-2">
-              <div>
-                <dt className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            <dl className="mt-5 grid min-w-0 gap-5 sm:grid-cols-2">
+              <div className="min-w-0">
+                <dt className="text-xs font-bold text-muted-foreground">
                   Service
                 </dt>
-                <dd className="mt-1 break-words font-semibold">{ticket.service}</dd>
+                <dd className="mt-1 font-semibold [overflow-wrap:anywhere]">{ticket.service}</dd>
               </div>
-              <div>
-                <dt className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <div className="min-w-0">
+                <dt className="text-xs font-bold text-muted-foreground">
                   Client type
                 </dt>
-                <dd className="mt-1 font-semibold">{formatUserType(ticket.user_type)}</dd>
+                <dd className="mt-1 font-semibold [overflow-wrap:anywhere]">{formatUserType(ticket.user_type)}</dd>
               </div>
-              <div className="sm:col-span-2">
-                <dt className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <div className="min-w-0 sm:col-span-2">
+                <dt className="text-xs font-bold text-muted-foreground">
                   Description
                 </dt>
-                <dd className="mt-2 whitespace-pre-wrap break-words leading-7">
+                <dd className="mt-2 min-w-0 whitespace-pre-wrap break-words leading-7 [overflow-wrap:anywhere]">
                   {ticket.description}
                 </dd>
               </div>
@@ -104,7 +107,9 @@ export function TicketDetailView({ ticket, onReplySent }: TicketDetailViewProps)
               className="rounded-paper border border-border bg-card p-5 text-card-foreground sm:p-6"
             >
               <div className="flex items-center gap-3">
-                <UserRound aria-hidden="true" className="size-5 text-primary" />
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+                  <UserRound aria-hidden="true" className="size-5" />
+                </span>
                 <h2 id="ticket-requester-heading" className="font-serif text-lg font-semibold">
                   Requester
                 </h2>
@@ -118,7 +123,9 @@ export function TicketDetailView({ ticket, onReplySent }: TicketDetailViewProps)
               className="rounded-paper border border-border bg-card p-5 text-card-foreground sm:p-6"
             >
               <div className="flex items-center gap-3">
-                <Paperclip aria-hidden="true" className="size-5 text-primary" />
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+                  <Paperclip aria-hidden="true" className="size-5" />
+                </span>
                 <h2 id="ticket-attachments-heading" className="font-serif text-lg font-semibold">
                   Attachments
                 </h2>

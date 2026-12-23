@@ -3,38 +3,33 @@ import type {
   ClientTicketStatus,
 } from "@/features/client-ticket/schemas/ticket-detail";
 import { cn } from "@/lib/utils";
+import { statusLabels } from "@/features/tickets/utils/ticket-list";
 
 const statusConfig: Record<
   ClientTicketStatus,
-  { label: string; className: string; dotClassName: string }
+  { className: string; dotClassName: string }
 > = {
   new: {
-    label: "New",
     className: "bg-accent text-accent-foreground",
     dotClassName: "bg-accent-foreground",
   },
   open: {
-    label: "Open",
     className: "bg-status-open text-status-open-foreground",
     dotClassName: "bg-status-open-foreground",
   },
   in_progress: {
-    label: "In progress",
     className: "bg-status-in-progress text-status-in-progress-foreground",
     dotClassName: "bg-status-in-progress-foreground",
   },
   waiting_for_client: {
-    label: "Awaiting reply",
     className: "bg-status-awaiting-reply text-status-awaiting-reply-foreground",
     dotClassName: "bg-status-awaiting-reply-foreground",
   },
   resolved: {
-    label: "Resolved",
     className: "bg-status-resolved text-status-resolved-foreground",
     dotClassName: "bg-status-resolved-foreground",
   },
   closed: {
-    label: "Closed",
     className: "bg-status-closed text-status-closed-foreground",
     dotClassName: "bg-status-closed-foreground",
   },
@@ -42,19 +37,20 @@ const statusConfig: Record<
 
 const priorityConfig: Record<
   ClientTicketPriority,
-  { label: string; className: string }
+  { label: string; className: string; dotClassName?: string }
 > = {
   low: {
     label: "Low priority",
-    className: "bg-priority-low text-priority-low-foreground",
+    className: "bg-[var(--blue)]/10 text-[var(--blue)]",
   },
   medium: {
     label: "Medium priority",
-    className: "bg-priority-normal text-priority-normal-foreground",
+    className: "bg-primary/10 text-primary",
   },
   high: {
     label: "High priority",
-    className: "bg-priority-high text-priority-high-foreground",
+    className: "bg-[var(--red)]/15 text-foreground",
+    dotClassName: "bg-[var(--red)]",
   },
   urgent: {
     label: "Urgent priority",
@@ -68,26 +64,28 @@ type TicketStatusBadgeProps = {
 
 export function TicketStatusBadge({ status }: TicketStatusBadgeProps) {
   const config = statusConfig[status];
+  const label = statusLabels[status];
 
   return (
     <span
-      aria-label={`Status: ${config.label}`}
+      aria-label={`Status: ${label}`}
       className={cn(
         "inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap",
         config.className,
       )}
     >
       <span aria-hidden="true" className={cn("size-1.5 rounded-full", config.dotClassName)} />
-      {config.label}
+      {label}
     </span>
   );
 }
 
 type TicketPriorityBadgeProps = {
   priority: ClientTicketPriority;
+  className?: string;
 };
 
-export function TicketPriorityBadge({ priority }: TicketPriorityBadgeProps) {
+export function TicketPriorityBadge({ priority, className }: TicketPriorityBadgeProps) {
   const config = priorityConfig[priority];
 
   return (
@@ -96,8 +94,12 @@ export function TicketPriorityBadge({ priority }: TicketPriorityBadgeProps) {
       className={cn(
         "inline-flex items-center rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap",
         config.className,
+        className,
       )}
     >
+      {config.dotClassName && (
+        <span aria-hidden="true" className={cn("mr-1.5 size-1.5 rounded-full", config.dotClassName)} />
+      )}
       {config.label}
     </span>
   );

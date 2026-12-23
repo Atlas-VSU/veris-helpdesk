@@ -81,8 +81,8 @@
   --status-open-foreground: var(--foreground);
   --status-in-progress: var(--primary);
   --status-in-progress-foreground: var(--primary-foreground);
-  --status-awaiting-reply: var(--warning);
-  --status-awaiting-reply-foreground: var(--warning-foreground);
+  --status-awaiting-reply: var(--blue);
+  --status-awaiting-reply-foreground: var(--palette-white);
   --status-resolved: var(--success);
   --status-resolved-foreground: var(--success-foreground);
   --status-closed: var(--muted);
@@ -91,8 +91,8 @@
   --priority-low-foreground: var(--muted-foreground);
   --priority-normal: var(--accent);
   --priority-normal-foreground: var(--accent-foreground);
-  --priority-high: var(--warning);
-  --priority-high-foreground: var(--warning-foreground);
+  --priority-high: var(--red);
+  --priority-high-foreground: var(--foreground);
   --priority-urgent: var(--destructive);
   --priority-urgent-foreground: var(--destructive-foreground);
 

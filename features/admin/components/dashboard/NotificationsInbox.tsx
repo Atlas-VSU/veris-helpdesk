@@ -43,7 +43,7 @@ const NOTIFICATION_KIND_META: Record<
   client_reply: {
     label: "Client reply",
     icon: MessageSquareReply,
-    badgeClass: "bg-warning text-warning-foreground",
+    badgeClass: "bg-status-awaiting-reply text-status-awaiting-reply-foreground",
   },
   general: {
     label: "Update",

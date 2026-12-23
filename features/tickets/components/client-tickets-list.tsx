@@ -2,17 +2,47 @@
 
 import Link from "next/link";
 import { CardArtwork, CompactIntro } from "@/features/shared";
-import { ArrowRight, Search, Ticket as TicketIcon } from "lucide-react";
+import { ArrowRight, ListFilter, Search, Ticket as TicketIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { PublicTicket, TicketStatusFilter } from "@/features/tickets/types/ticket-list";
 import {
   formatTicketDate,
-  priorityLabels,
   statusLabels,
   ticketStatusOptions,
 } from "@/features/tickets/utils/ticket-list";
+import { TicketPriorityBadge, TicketStatusBadge } from "@/features/client-ticket/components/ticket-badges";
+
+const statusDotClass = {
+  new: "bg-[var(--blue)]",
+  open: "bg-[var(--sage)]",
+  in_progress: "bg-primary",
+  waiting_for_client: "bg-status-awaiting-reply",
+  resolved: "bg-success",
+  closed: "bg-muted-foreground",
+} as const;
+
+function StatusFilterLabel({ status }: { status: TicketStatusFilter }) {
+  return (
+    <span className="inline-flex min-w-0 items-center gap-2">
+      <span className="inline-flex size-4 shrink-0 items-center justify-center">
+        {status ? (
+          <span aria-hidden="true" className={`size-2 rounded-full ${statusDotClass[status]}`} />
+        ) : (
+          <ListFilter aria-hidden="true" className="size-4 text-muted-foreground" />
+        )}
+      </span>
+      {status ? statusLabels[status] : ticketStatusOptions[0].label}
+    </span>
+  );
+}
 
 export function ClientTicketsList() {
   const [tickets, setTickets] = useState<PublicTicket[]>([]);
@@ -99,19 +129,28 @@ export function ClientTicketsList() {
               value={search}
             />
           </label>
-          <label>
-            <span className="sr-only">Filter tickets by status</span>
-            <NativeSelect
-              onChange={(event) => setStatus(event.target.value as TicketStatusFilter)}
-              value={status}
+          <Select
+            onValueChange={(value) => setStatus((value ?? "") as TicketStatusFilter)}
+            value={status}
+          >
+            <SelectTrigger
+              aria-label="Filter tickets by status"
+              className={`h-10 w-full bg-background data-[size=default]:h-10 ${status ? "border-primary/40 bg-primary/5" : ""}`}
             >
+              <SelectValue><StatusFilterLabel status={status} /></SelectValue>
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false} className="border border-border bg-popover p-1 shadow-soft">
               {ticketStatusOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
+                <SelectItem
+                  className="min-h-10 px-3 text-sm data-highlighted:bg-accent/50"
+                  key={option.value || "all-statuses"}
+                  value={option.value}
+                >
+                  <StatusFilterLabel status={option.value} />
+                </SelectItem>
               ))}
-            </NativeSelect>
-          </label>
+            </SelectContent>
+          </Select>
         </div>
 
         {isLoading && (
@@ -168,16 +207,14 @@ export function ClientTicketsList() {
                 <CardArtwork />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono text-sm text-muted-foreground">{ticket.ticket_number}</span>
-                  <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
-                    {statusLabels[ticket.status]}
-                  </span>
+                  <TicketStatusBadge status={ticket.status} />
                 </div>
-                <h2 className="font-serif text-[1.75rem] leading-tight font-semibold tracking-tight [overflow-wrap:anywhere]">
+                <h2 className="font-serif text-[1.75rem] leading-tight font-semibold tracking-tight text-primary [overflow-wrap:anywhere]">
                   {ticket.subject}
                 </h2>
                 <p className="line-clamp-2 text-muted-foreground [overflow-wrap:anywhere]">{ticket.description}</p>
                 <div className="mt-auto grid gap-2 border-t border-border pt-4 text-sm text-muted-foreground [overflow-wrap:anywhere] sm:grid-cols-2">
-                  <span>Priority: {priorityLabels[ticket.priority]}</span>
+                  <TicketPriorityBadge priority={ticket.priority} className="w-fit" />
                   <span>Service: {ticket.service}</span>
                   <span>Created: {formatTicketDate(ticket.created_at)}</span>
                   <span>Updated: {formatTicketDate(ticket.updated_at)}</span>
