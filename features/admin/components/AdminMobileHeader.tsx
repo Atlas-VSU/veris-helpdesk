@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { AdminPortalBrand } from "@/features/admin/components/AdminPortalBrand";
 import {
   Drawer,
   DrawerContent,
@@ -22,17 +22,7 @@ export function AdminMobileHeader() {
 
   return (
     <header className="flex h-14 w-full items-center justify-between border-b border-border bg-card px-4 md:hidden">
-      <div className="flex items-center gap-2.5">
-        <Avatar className="size-8">
-          <AvatarImage src="/veris-icon.png" alt="VERIS logo" />
-          <AvatarFallback className="bg-primary font-serif text-xs font-bold text-primary-foreground">
-            V
-          </AvatarFallback>
-        </Avatar>
-        <span className="font-serif text-sm font-bold text-foreground">
-          VERIS Admin
-        </span>
-      </div>
+      <AdminPortalBrand compact />
 
       <Drawer open={isOpen} onOpenChange={setIsOpen}>
         <DrawerTrigger
@@ -47,20 +37,7 @@ export function AdminMobileHeader() {
           <div className="mx-auto mb-3 h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/20" />
           <DrawerHeader className="flex shrink-0 flex-row items-center justify-between border-b border-border p-0 pb-4 text-left">
             <DrawerTitle className="flex items-center gap-3">
-              <Avatar className="size-9">
-                <AvatarImage src="/veris-icon.png" alt="VERIS logo" />
-                <AvatarFallback className="bg-primary font-serif text-sm font-bold text-primary-foreground">
-                  V
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex flex-col">
-                <span className="font-serif text-lg font-bold tracking-tight text-foreground">
-                  VERIS Admin
-                </span>
-                <span className="mt-1 w-fit rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest text-primary">
-                  Management Portal
-                </span>
-              </div>
+              <AdminPortalBrand />
             </DrawerTitle>
             <button
               type="button"
@@ -87,7 +64,7 @@ export function AdminMobileHeader() {
                   onClick={() => setIsOpen(false)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-3 rounded-full px-3.5 py-2.5 text-sm font-medium transition-colors",
+                    "flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors",
                     active
                       ? "bg-primary/10 font-bold text-primary"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -108,7 +85,7 @@ export function AdminMobileHeader() {
 
           <div className="shrink-0 space-y-1 border-t border-border pt-3">
             <AdminLogoutButton
-              className="rounded-full px-3.5"
+              className="rounded-lg px-3.5"
               onLogoutSuccess={() => setIsOpen(false)}
             />
           </div>

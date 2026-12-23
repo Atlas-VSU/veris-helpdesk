@@ -7,14 +7,17 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, Loader2, LogOut, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { AdminSidebarTooltip } from "@/features/admin/components/AdminSidebarTooltip";
 
 type AdminLogoutButtonProps = {
   className?: string;
+  collapsed?: boolean;
   onLogoutSuccess?: () => void;
 };
 
 export function AdminLogoutButton({
   className,
+  collapsed = false,
   onLogoutSuccess,
 }: AdminLogoutButtonProps) {
   const router = useRouter();
@@ -109,20 +112,27 @@ export function AdminLogoutButton({
     closedby: isLoggingOut ? "none" : "any",
   } as Record<string, string>;
 
+  const trigger = (
+    <button
+      type="button"
+      onClick={openConfirmDialog}
+      disabled={isLoggingOut}
+      aria-label={collapsed ? "Logout" : undefined}
+      className={cn(
+        "group flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60 duration-fast",
+        className,
+      )}
+    >
+      <LogOut aria-hidden="true" className="size-4 shrink-0" />
+      {!collapsed && <span className="min-w-0 truncate">Logout</span>}
+    </button>
+  );
+
   return (
     <div className="w-full">
-      <button
-        type="button"
-        onClick={openConfirmDialog}
-        disabled={isLoggingOut}
-        className={cn(
-          "group flex w-full items-center gap-3 rounded-full px-3 py-2.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60 duration-fast",
-          className,
-        )}
-      >
-        <LogOut aria-hidden="true" className="size-4 shrink-0" />
-        <span>Logout</span>
-      </button>
+      {collapsed ? (
+        <AdminSidebarTooltip label="Logout">{trigger}</AdminSidebarTooltip>
+      ) : trigger}
 
       <dialog
         ref={dialogRef}
