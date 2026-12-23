@@ -1,0 +1,45 @@
+.grid {
+  position: relative;
+}
+
+.option {
+  min-width: 0;
+}
+
+.description {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 0.25rem);
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+@media (min-width: 1024px) {
+  .option {
+    position: relative;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .option:has(input:focus-visible) .description {
+    opacity: 1;
+  }
+
+  .grid:not(:has(input:focus-visible)) .option:hover .description {
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .option:focus-within .description {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .description {
+    transition: none;
+  }
+}

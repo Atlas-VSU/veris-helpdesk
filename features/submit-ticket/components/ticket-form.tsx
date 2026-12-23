@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Send } from "lucide-react";
+import { Check, Loader2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +21,7 @@ import { FieldWithLabel, FileUploadField } from "@/features/submit-ticket/compon
 import { TurnstileWidget } from "@/features/submit-ticket/components/turnstile-widget";
 import { PrivacyPolicyDialog } from "@/features/privacy/components/privacy-policy-dialog";
 import { SERVICE_OPTIONS } from "@/features/tickets/service-options";
+import priorityStyles from "@/features/submit-ticket/components/priority-options.module.css";
 
 const MAX_SUBJECT_LENGTH = 200;
 
@@ -34,29 +35,33 @@ const PRIORITY_OPTIONS: readonly PriorityOption[] = [
     value: "low",
     label: "Low",
     description: "Minor issue, little impact",
-    dotClassName: "bg-muted-foreground/60",
-    selectedClassName: "border-primary bg-muted/70 ring-1 ring-primary/30",
+    dotClassName: "bg-[var(--blue)]",
+    selectedClassName: "border-[var(--blue)] bg-[var(--blue)]/15 ring-1 ring-[var(--blue)]/35",
+    unselectedClassName: "border-[var(--blue)]/30 bg-[var(--blue)]/5 hover:border-[var(--blue)]",
   },
   {
     value: "medium",
     label: "Medium",
     description: "Standard request or impact",
     dotClassName: "bg-primary",
-    selectedClassName: "border-primary bg-accent/55 ring-1 ring-primary/30",
+    selectedClassName: "border-primary bg-primary/15 ring-1 ring-primary/35",
+    unselectedClassName: "border-primary/30 bg-primary/5 hover:border-primary",
   },
   {
     value: "high",
     label: "High",
     description: "Major feature or team affected",
-    dotClassName: "bg-warning",
-    selectedClassName: "border-warning bg-warning/15 ring-1 ring-warning/35",
+    dotClassName: "bg-[var(--red)]",
+    selectedClassName: "border-[var(--red)] bg-[var(--red)]/18 ring-1 ring-[var(--red)]/40",
+    unselectedClassName: "border-[var(--red)]/35 bg-[var(--red)]/7 hover:border-[var(--red)]",
   },
   {
     value: "urgent",
     label: "Urgent",
     description: "Outage or critical blocker",
     dotClassName: "bg-destructive",
-    selectedClassName: "border-destructive bg-destructive/10 ring-1 ring-destructive/30",
+    selectedClassName: "border-destructive bg-destructive/15 ring-1 ring-destructive/40",
+    unselectedClassName: "border-destructive/30 bg-destructive/5 hover:border-destructive",
   },
 ];
 
@@ -308,15 +313,15 @@ export function TicketForm({
             <legend className="text-sm font-bold text-foreground">
               Priority Level <span aria-hidden="true" className="text-destructive">*</span>
             </legend>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup">
+            <div className={`${priorityStyles.grid} grid grid-cols-2 gap-1.5 sm:gap-2.5 lg:grid-cols-4`} role="radiogroup">
               {PRIORITY_OPTIONS.map((option) => {
                 const isSelected = formData.priority === option.value;
                 return (
                   <label
-                    className={`flex cursor-pointer flex-col gap-1 rounded-xl border p-3 transition-colors has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 ${
+                    className={`${priorityStyles.option} flex min-h-11 cursor-pointer flex-col justify-center gap-1 rounded-xl border p-2 transition-colors sm:p-3 has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 ${
                       isSelected
                         ? option.selectedClassName
-                        : "border-border bg-card hover:border-input hover:bg-muted/35"
+                        : option.unselectedClassName
                     }`}
                     key={option.value}
                   >
@@ -324,16 +329,26 @@ export function TicketForm({
                       checked={isSelected}
                       className="sr-only"
                       id={`priority-${option.value}`}
+                      aria-label={option.label}
+                      aria-describedby={`priority-${option.value}-description`}
                       name="priority"
                       onChange={() => onSelectChange("priority", option.value)}
                       type="radio"
                       value={option.value}
                     />
-                    <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                      <span aria-hidden="true" className={`size-2 rounded-full ${option.dotClassName}`} />
-                      {option.label}
+                    <span className="flex items-center justify-between gap-2 text-sm font-semibold text-foreground">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${option.dotClassName}`} />
+                        {option.label}
+                      </span>
+                      {isSelected && <Check aria-hidden="true" className="size-4 shrink-0" strokeWidth={3} />}
                     </span>
-                    <span className="text-xs leading-4 text-muted-foreground">{option.description}</span>
+                    <span
+                      className={`${priorityStyles.description} rounded-lg border border-border bg-popover px-2.5 py-2 text-xs leading-4 text-popover-foreground shadow-lg`}
+                      id={`priority-${option.value}-description`}
+                    >
+                      {option.description}
+                    </span>
                   </label>
                 );
               })}

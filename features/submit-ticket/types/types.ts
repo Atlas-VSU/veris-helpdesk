@@ -70,6 +70,7 @@ export type PriorityOption = {
   description: string;
   dotClassName: string;
   selectedClassName: string;
+  unselectedClassName: string;
 };
 
 export type FileUploadFieldProps = {

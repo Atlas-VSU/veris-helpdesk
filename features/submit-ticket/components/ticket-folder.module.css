@@ -17,11 +17,17 @@
   border-radius:16px 28px 0 0;
   background: inherit;
 }
-.folder form {
+.folder form,
+.paper {
   --paper-margin: 48px;
   background:
     linear-gradient(color-mix(in srgb, var(--secondary) 40%, transparent) 0 0)
       var(--paper-margin) 0 / 1px 100% no-repeat,
+    linear-gradient(
+      transparent 23px,
+      color-mix(in srgb, var(--secondary) 12%, transparent) 23px
+    )
+      0 0 / var(--paper-margin) 24px repeat-y,
     var(--card);
   padding: 32px 32px 32px calc(var(--paper-margin) + 24px);
   border-radius: 3px;
@@ -32,8 +38,10 @@
     -2px -8px 0 var(--background),
     -2px -9px 1px rgb(44 44 36 / .12);
 }
-.folder h2 { position: relative; }
-.folder h2::before {
+.folder h2,
+.paper h1 { position: relative; }
+.folder h2::before,
+.paper h1::before {
   content: "";
   position: absolute;
   left: -54px;
@@ -46,6 +54,8 @@
 }
 @media (max-width: 639px) {
   .folder { padding: 12px 8px 8px; }
-  .folder form { --paper-margin: 20px; padding: 20px 12px 20px 32px; }
-  .folder h2::before { left: -26px; width: 9px; height: 9px; }
+  .folder form,
+  .paper { --paper-margin: 20px; padding: 20px 12px 20px 32px; }
+  .folder h2::before,
+  .paper h1::before { left: -26px; width: 9px; height: 9px; }
 }
