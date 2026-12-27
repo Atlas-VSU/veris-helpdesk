@@ -1,4 +1,4 @@
-import { privacyPolicy } from "@/features/privacy/data/privacy-policy";
+import { privacyPolicy } from "@/features/privacy/entities/privacy-policy";
 
 // The policy body, shared by the /privacy page and the Submit Ticket pop-up.
 // The title is left to the caller, which also picks the section heading level

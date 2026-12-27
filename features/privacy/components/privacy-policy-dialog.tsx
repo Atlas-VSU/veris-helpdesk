@@ -4,7 +4,7 @@ import { DialogArtwork } from "@/features/shared/components/DialogArtwork";
 
 import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
-import { privacyPolicy } from "@/features/privacy/data/privacy-policy";
+import { privacyPolicy } from "@/features/privacy/entities/privacy-policy";
 import { PrivacyPolicySections } from "@/features/privacy/components/privacy-policy-sections";
 
 // Opens the policy in a pop-up so the Submit Ticket form (and its attached file) stays in place.
