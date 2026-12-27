@@ -5,7 +5,8 @@ const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { loadTs } = require("./helpers/load-ts.cjs");
 
-function MockLink({ href, children, ...props }) {
+function MockLink({ href, children, replace, ...props }) {
+  if (href.startsWith("#section-")) assert.equal(replace, true);
   return React.createElement("a", { href, ...props }, children);
 }
 
