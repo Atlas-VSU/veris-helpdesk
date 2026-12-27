@@ -5,7 +5,7 @@ const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { loadTs } = require("./helpers/load-ts.cjs");
 
-const navigationModule = loadTs("features/shared/navigationItems.ts");
+const navigationModule = loadTs("features/shared/entities/navigationItems.ts");
 
 function createLinkMock() {
   return function MockLink({ href, children, ...props }) {
@@ -38,7 +38,7 @@ function renderDesktopNav(pathname) {
       "next/link": createLinkMock(),
       "next/navigation": { usePathname: () => pathname },
       "@/components/ui/avatar": createAvatarMocks(),
-      "../navigationItems": navigationModule,
+      "../entities/navigationItems": navigationModule,
     },
   );
   return renderToStaticMarkup(React.createElement(DesktopNavigation));
@@ -52,7 +52,7 @@ function renderMobileDrawer(pathname) {
       "next/navigation": { usePathname: () => pathname },
       "@/components/ui/avatar": createAvatarMocks(),
       "@/components/ui/drawer": createDrawerMocks(),
-      "../navigationItems": navigationModule,
+      "../entities/navigationItems": navigationModule,
     },
   );
   return renderToStaticMarkup(React.createElement(MobileDrawer));

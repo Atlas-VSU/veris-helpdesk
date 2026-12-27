@@ -1,20 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useScrolled } from "../hooks/useScrolled";
 import { cn } from "@/lib/utils";
 import MobileDrawer from "./MobileDrawer";
 import DesktopNavigation from "./DesktopNavigation";
 import styles from "./PublicMotion.module.css";
 
 export function ClientNavbar() {
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const update = () => setScrolled(window.scrollY > 4);
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
-  }, []);
+  const scrolled = useScrolled();
 
   return (
     <header

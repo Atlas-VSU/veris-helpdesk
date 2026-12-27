@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/drawer";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
-import { navigationItems, primaryNavAction } from "../navigationItems";
+import { navigationItems, primaryNavAction } from "../entities/navigationItems";
 
 export default function MobileDrawer() {
   const [isOpen, setIsOpen] = useState(false);

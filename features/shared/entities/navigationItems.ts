@@ -1,6 +1,6 @@
 import { CircleHelp, House, TicketPlus, Tickets } from "lucide-react";
 
-import type { NavigationItem } from "@/features/shared/types";
+import type { NavigationItem } from "./types";
 
 export const navigationItems: NavigationItem[] = [
   {
