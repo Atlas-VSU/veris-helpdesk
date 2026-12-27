@@ -138,6 +138,7 @@ test("ticket form draft storage", async (t) => {
   const {
     TICKET_FORM_DRAFT_KEY,
     readTicketFormDraft,
+    getTicketFormDraftSnapshot,
     writeTicketFormDraft,
     clearTicketFormDraft,
   } = loadTs("features/submit-ticket/draft-storage.ts");
@@ -187,6 +188,27 @@ test("ticket form draft storage", async (t) => {
     assert.equal(readTicketFormDraft(fallback), null);
   });
 
+  await t.test("preserves edits when session storage is full and resumes saving", () => {
+    const storage = window.sessionStorage;
+    const originalSet = storage.setItem;
+    const original = { ...fallback, subject: "Original" };
+    const edited = { ...original, subject: "Edited" };
+    writeTicketFormDraft(original);
+    try {
+      storage.setItem = () => { throw new Error("QuotaExceededError"); };
+      writeTicketFormDraft(edited);
+      assert.deepEqual(getTicketFormDraftSnapshot(), { formData: edited, saved: false });
+      assert.deepEqual(readTicketFormDraft(), original);
+    } finally {
+      storage.setItem = originalSet;
+    }
+    writeTicketFormDraft(edited);
+    assert.deepEqual(getTicketFormDraftSnapshot(), { formData: edited, saved: true });
+    assert.deepEqual(readTicketFormDraft(), edited);
+    clearTicketFormDraft();
+    assert.deepEqual(getTicketFormDraftSnapshot().formData, fallback);
+  });
+
   await t.test(
     "sanitizes invalid enum values and ignores corrupted JSON",
     () => {
@@ -195,6 +217,7 @@ test("ticket form draft storage", async (t) => {
         JSON.stringify({
           fullName: "Jane",
           userType: "hacker",
+          service: "Retired service",
           priority: "critical",
           consent: "yes",
         }),

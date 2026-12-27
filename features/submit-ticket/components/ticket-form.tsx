@@ -12,58 +12,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type {
-  PriorityOption,
-  TicketFormProps,
-  UserTypeOption,
-} from "@/features/submit-ticket/types/types";
+import type { TicketFormProps } from "@/features/submit-ticket/entities/types";
+import { MAX_SUBJECT_LENGTH, PRIORITY_OPTIONS, USER_TYPE_OPTIONS } from "@/features/submit-ticket/entities/constants";
 import { FieldWithLabel, FileUploadField } from "@/features/submit-ticket/components/form-fields";
 import { TurnstileWidget } from "@/features/submit-ticket/components/turnstile-widget";
 import { PrivacyPolicyDialog } from "@/features/privacy/components/privacy-policy-dialog";
 import { SERVICE_OPTIONS } from "@/features/tickets/service-options";
 import priorityStyles from "@/features/submit-ticket/components/priority-options.module.css";
-
-const MAX_SUBJECT_LENGTH = 200;
-
-const USER_TYPE_OPTIONS: readonly UserTypeOption[] = [
-  { value: "subscriber", label: "Subscriber" },
-  { value: "student", label: "Student" },
-];
-
-const PRIORITY_OPTIONS: readonly PriorityOption[] = [
-  {
-    value: "low",
-    label: "Low",
-    description: "Minor issue, little impact",
-    dotClassName: "bg-[var(--blue)]",
-    selectedClassName: "border-[var(--blue)] bg-[var(--blue)]/15 ring-1 ring-[var(--blue)]/35",
-    unselectedClassName: "border-[var(--blue)]/30 bg-[var(--blue)]/5 hover:border-[var(--blue)]",
-  },
-  {
-    value: "medium",
-    label: "Medium",
-    description: "Standard request or impact",
-    dotClassName: "bg-primary",
-    selectedClassName: "border-primary bg-primary/15 ring-1 ring-primary/35",
-    unselectedClassName: "border-primary/30 bg-primary/5 hover:border-primary",
-  },
-  {
-    value: "high",
-    label: "High",
-    description: "Major feature or team affected",
-    dotClassName: "bg-[var(--red)]",
-    selectedClassName: "border-[var(--red)] bg-[var(--red)]/18 ring-1 ring-[var(--red)]/40",
-    unselectedClassName: "border-[var(--red)]/35 bg-[var(--red)]/7 hover:border-[var(--red)]",
-  },
-  {
-    value: "urgent",
-    label: "Urgent",
-    description: "Outage or critical blocker",
-    dotClassName: "bg-destructive",
-    selectedClassName: "border-destructive bg-destructive/15 ring-1 ring-destructive/40",
-    unselectedClassName: "border-destructive/30 bg-destructive/5 hover:border-destructive",
-  },
-];
 
 export function TicketForm({
   formData,
@@ -73,6 +28,7 @@ export function TicketForm({
   fileSize,
   fileInputKey,
   hasDraftContent,
+  draftStatus,
   isAttachmentRejected,
   isValidatingAttachment,
   isSubmitting,
@@ -94,6 +50,7 @@ export function TicketForm({
   return (
     <form
       className="text-foreground"
+      aria-busy={isSubmitting}
       noValidate
       onSubmit={onSubmit}
     >
@@ -101,15 +58,14 @@ export function TicketForm({
         <p className="text-xs text-muted-foreground">
           Fields marked with <span aria-hidden="true" className="font-semibold text-destructive">*</span> are required.
         </p>
-        {hasDraftContent && (
+        {draftStatus && (
           <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
-            Draft saved
+            {draftStatus}
           </span>
         )}
       </div>
 
       <div className="space-y-8">
-        {/* Section 1: Contact Information */}
         <section aria-labelledby="contact-section-heading" className="space-y-5">
           <h2 className="font-serif text-[1.5rem] font-semibold leading-tight tracking-tight sm:text-[1.75rem] text-foreground" id="contact-section-heading">
             1. Contact Information
@@ -127,6 +83,7 @@ export function TicketForm({
                 className="h-11 bg-card"
                 id="fullName"
                 name="fullName"
+                disabled={isSubmitting}
                 onChange={onInputChange}
                 placeholder="Jane Doe"
                 required
@@ -150,6 +107,7 @@ export function TicketForm({
                 className="h-11 bg-card"
                 id="email"
                 name="email"
+                disabled={isSubmitting}
                 onChange={onInputChange}
                 placeholder="jane@example.com"
                 required
@@ -185,6 +143,7 @@ export function TicketForm({
                         checked={isSelected}
                         className="sr-only"
                         name="userType"
+                        disabled={isSubmitting}
                         onChange={() => onSelectChange("userType", option.value)}
                         type="radio"
                         value={option.value}
@@ -204,7 +163,7 @@ export function TicketForm({
                 </>
               }
             >
-              <Select onValueChange={(value) => onSelectChange("service", value)} value={formData.service || null}>
+              <Select disabled={isSubmitting} onValueChange={(value) => onSelectChange("service", value)} value={formData.service || null}>
                 <SelectTrigger
                   aria-describedby={errorMessage("service") ? "service-error" : undefined}
                   aria-invalid={Boolean(errorMessage("service"))}
@@ -236,7 +195,6 @@ export function TicketForm({
           </div>
         </section>
 
-        {/* Section 2: Issue Details */}
         <section aria-labelledby="issue-section-heading" className="space-y-5 border-t border-border pt-8">
           <h2 className="font-serif text-[1.5rem] font-semibold leading-tight tracking-tight sm:text-[1.75rem] text-foreground" id="issue-section-heading">
             2. Issue Details
@@ -263,6 +221,7 @@ export function TicketForm({
               id="subject"
               maxLength={MAX_SUBJECT_LENGTH}
               name="subject"
+              disabled={isSubmitting}
               onChange={onInputChange}
               placeholder="Brief summary of the issue"
               required
@@ -289,6 +248,7 @@ export function TicketForm({
               className="min-h-32 resize-y bg-card"
               id="description"
               name="description"
+              disabled={isSubmitting}
               onChange={onInputChange}
               placeholder="Please provide as much detail as possible..."
               required
@@ -332,6 +292,7 @@ export function TicketForm({
                       aria-label={option.label}
                       aria-describedby={`priority-${option.value}-description`}
                       name="priority"
+                      disabled={isSubmitting}
                       onChange={() => onSelectChange("priority", option.value)}
                       type="radio"
                       value={option.value}
@@ -361,13 +322,13 @@ export function TicketForm({
           </fieldset>
         </section>
 
-        {/* Section 3: Attachments & Verification */}
         <section aria-labelledby="verification-section-heading" className="space-y-6 border-t border-border pt-8">
           <h2 className="font-serif text-[1.5rem] font-semibold leading-tight tracking-tight sm:text-[1.75rem] text-foreground" id="verification-section-heading">
             3. Attachments &amp; Verification
           </h2>
 
           <FileUploadField
+            disabled={isSubmitting}
             error={errorMessage("attachment")}
             fileInputKey={fileInputKey}
             fileName={fileName}
@@ -396,6 +357,7 @@ export function TicketForm({
                 className="mt-0.5 size-4 shrink-0 rounded border-input accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 id="consent"
                 name="consent"
+                disabled={isSubmitting}
                 onChange={onConsentChange}
                 required
                 type="checkbox"
@@ -432,7 +394,6 @@ export function TicketForm({
           </fieldset>
         </section>
 
-        {/* Footer Action Bar */}
         <div className="flex flex-col gap-4 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-0.5">
             <p className="text-sm font-medium text-foreground">You&apos;ll receive a ticket number after submitting.</p>

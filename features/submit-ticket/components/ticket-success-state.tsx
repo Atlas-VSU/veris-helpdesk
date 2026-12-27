@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Check, Clock3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { TicketSuccessStateProps } from "@/features/submit-ticket/types/types";
+import type { TicketSuccessStateProps } from "@/features/submit-ticket/entities/types";
 
 export function TicketSuccessState({ ticketNumber, email, subject, service, priority, description, onSubmitAnother }: TicketSuccessStateProps) {
   return (

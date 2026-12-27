@@ -4,7 +4,7 @@ import { DragEvent, KeyboardEvent, useRef, useState } from "react";
 import { ChevronDown, FileText, Loader2, RefreshCw, Upload, X } from "lucide-react";
 import Image from "next/image";
 import { Label } from "@/components/ui/label";
-import type { FieldWithLabelProps, FileUploadFieldProps } from "@/features/submit-ticket/types/types";
+import type { FieldWithLabelProps, FileUploadFieldProps } from "@/features/submit-ticket/entities/types";
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -27,6 +27,7 @@ export function FieldWithLabel({ id, label, children, withSelectIcon = false }: 
 }
 
 export function FileUploadField({
+  disabled,
   fileName,
   fileSize,
   fileInputKey,
@@ -46,6 +47,7 @@ export function FileUploadField({
   }
 
   function handleZoneKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.target !== event.currentTarget) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       openFilePicker();
@@ -86,6 +88,7 @@ export function FileUploadField({
         aria-label="Upload attachment"
         className={`flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-6 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${dropzoneStateClass}`}
         id="attachment-dropzone"
+        aria-disabled={disabled}
         onClick={openFilePicker}
         onDragEnter={handleDragEnter}
         onDragLeave={handleDragLeave}
@@ -93,7 +96,7 @@ export function FileUploadField({
         onDrop={handleDrop}
         onKeyDown={handleZoneKeyDown}
         role="button"
-        tabIndex={0}
+        tabIndex={disabled ? -1 : 0}
       >
         {isValidating ? (
           <div className="flex items-center gap-2 py-4 text-sm font-medium text-muted-foreground">
@@ -119,6 +122,7 @@ export function FileUploadField({
               )}
               <div className="flex items-center gap-1">
                 <button
+                  disabled={disabled}
                   aria-label={`Replace ${fileName}`}
                   className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-primary hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   onClick={(event) => {
@@ -131,6 +135,7 @@ export function FileUploadField({
                   Replace
                 </button>
                 <button
+                  disabled={disabled}
                   aria-label={`Remove ${fileName}`}
                   className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-destructive hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   onClick={(event) => {
@@ -160,6 +165,7 @@ export function FileUploadField({
             </div>
             <div className="flex shrink-0 items-center gap-1">
               <button
+                disabled={disabled}
                 aria-label={`Replace ${fileName}`}
                 className="rounded-md p-1.5 text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={(event) => {
@@ -171,6 +177,7 @@ export function FileUploadField({
                 <RefreshCw aria-hidden="true" className="size-4" />
               </button>
               <button
+                disabled={disabled}
                 aria-label={`Remove ${fileName}`}
                 className="rounded-md p-1.5 text-destructive hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={(event) => {
@@ -200,6 +207,7 @@ export function FileUploadField({
               <div className="mt-1 inline-flex items-center gap-2 rounded-lg border border-destructive/30 bg-card px-3 py-1.5 text-xs font-semibold text-destructive">
                 <span className="max-w-56 truncate" title={fileName}>{fileName}</span>
                 <button
+                  disabled={disabled}
                   aria-label={`Remove ${fileName}`}
                   className="rounded p-0.5 hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   onClick={(event) => {
@@ -219,6 +227,7 @@ export function FileUploadField({
         accept="image/jpeg,image/png,application/pdf"
         className="sr-only"
         id="attachment"
+        disabled={disabled}
         key={fileInputKey}
         name="attachment"
         onChange={(event) => onChange(event.target.files?.item(0) ?? null)}

@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import Script from "next/script";
+import { CAPTCHA_LOAD_ERROR } from "@/features/submit-ticket/entities/constants";
 import { TURNSTILE_ACTION } from "@/features/submit-ticket/turnstile-constants";
-import type { TurnstileWidgetProps } from "@/features/submit-ticket/types/types";
+import type { TurnstileWidgetProps } from "@/features/submit-ticket/entities/types";
 
 export function TurnstileWidget({ onError, onTokenChange, resetKey }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -23,7 +24,7 @@ export function TurnstileWidget({ onError, onTokenChange, resetKey }: TurnstileW
       action: TURNSTILE_ACTION,
       "response-field": false,
       callback: (token: string) => callbacksRef.current.onTokenChange(token),
-      "error-callback": () => callbacksRef.current.onError("Spam protection could not load. Please refresh the page and try again."),
+      "error-callback": () => callbacksRef.current.onError(CAPTCHA_LOAD_ERROR),
       "expired-callback": () => {
         callbacksRef.current.onTokenChange("");
         callbacksRef.current.onError("Spam protection expired. Please complete it again.");
@@ -61,7 +62,7 @@ export function TurnstileWidget({ onError, onTokenChange, resetKey }: TurnstileW
     <div>
       <Script
         id="cloudflare-turnstile"
-        onError={() => callbacksRef.current.onError("Spam protection could not load. Please refresh the page and try again.")}
+        onError={() => callbacksRef.current.onError(CAPTCHA_LOAD_ERROR)}
         onReady={renderWidget}
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         strategy="afterInteractive"
