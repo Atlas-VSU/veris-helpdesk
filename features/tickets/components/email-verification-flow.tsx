@@ -4,11 +4,7 @@ import { useState } from "react";
 import { EmailVerificationForm } from "@/features/tickets/components/email-verification-form";
 import { OtpVerificationForm } from "@/features/tickets/components/otp-verification-form";
 import { useEmailVerification } from "@/features/tickets/hooks/use-email-verification";
-
-type RequestedCode = {
-  email: string;
-  message: string;
-};
+import type { RequestedCode } from "@/features/tickets/entities/verification-types";
 
 export function EmailVerificationFlow() {
   const [requestedCode, setRequestedCode] = useState<RequestedCode | null>(null);

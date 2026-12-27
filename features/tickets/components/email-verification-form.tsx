@@ -1,107 +1,14 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
 import { CardArtwork } from "@/features/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  getOtpErrorCode,
-  getOtpErrorMessage,
-  getRetryAfterSeconds,
-  isOtpApiPayload,
-} from "@/features/tickets/otp-api";
-import { otpRequestSchema } from "@/features/tickets/schemas/otp";
-
-type EmailVerificationFormProps = {
-  onCodeRequested: (email: string, message: string, retryAfterSeconds?: number) => void;
-};
-
-const REQUEST_SUCCESS_MESSAGE = "If this email has tickets, a code was sent.";
-
-function getRequestError(status: number, payload: unknown) {
-  if (status === 400) {
-    return getOtpErrorMessage(payload) ?? "Enter a valid email address.";
-  }
-
-  if (status === 429) {
-    return "Too many verification-code requests. Please wait a few minutes and try again.";
-  }
-
-  if (status >= 500) {
-    return "We couldn't send a verification code right now. Please try again.";
-  }
-
-  return "We couldn't send a verification code. Please try again.";
-}
+import { useRequestCode } from "@/features/tickets/hooks/use-request-code";
+import type { EmailVerificationFormProps } from "@/features/tickets/entities/verification-types";
 
 export function EmailVerificationForm({ onCodeRequested }: EmailVerificationFormProps) {
-  const [email, setEmail] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const emailRef = useRef<HTMLInputElement>(null);
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (isSubmitting) return;
-
-    const normalizedEmail = email.trim().toLowerCase();
-    setEmail(normalizedEmail);
-    const result = otpRequestSchema.safeParse({ email: normalizedEmail });
-
-    if (!result.success) {
-      setError(
-        normalizedEmail.length === 0
-          ? "Enter your email address."
-          : "Enter a valid email address, such as name@example.com.",
-      );
-      emailRef.current?.focus();
-      return;
-    }
-
-    setEmail(result.data.email);
-    setError(null);
-    setIsSubmitting(true);
-
-    try {
-      const response = await fetch("/api/otp/request", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: result.data.email }),
-      });
-      const payload: unknown = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        const retryAfterSeconds = getRetryAfterSeconds(payload);
-
-        if (getOtpErrorCode(payload) === "OTP_RESEND_WAIT" && retryAfterSeconds !== null) {
-          onCodeRequested(result.data.email, REQUEST_SUCCESS_MESSAGE, retryAfterSeconds);
-          return;
-        }
-
-        setError(getRequestError(response.status, payload));
-        if (response.status === 400) {
-          window.requestAnimationFrame(() => emailRef.current?.focus());
-        }
-        return;
-      }
-
-      if (
-        !isOtpApiPayload(payload) ||
-        !("message" in payload) ||
-        typeof payload.message !== "string"
-      ) {
-        throw new Error("Unexpected OTP request response");
-      }
-
-      onCodeRequested(result.data.email, payload.message);
-    } catch {
-      setError("We couldn't reach the verification service. Check your connection and try again.");
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
+  const { email, emailRef, error, isSubmitting, changeEmail, handleSubmit } = useRequestCode(onCodeRequested);
 
   return (
     <form
@@ -132,10 +39,7 @@ export function EmailVerificationForm({ onCodeRequested }: EmailVerificationForm
         required
         disabled={isSubmitting}
         value={email}
-        onChange={(event) => {
-          setEmail(event.target.value);
-          setError(null);
-        }}
+        onChange={(event) => changeEmail(event.target.value)}
         aria-invalid={Boolean(error)}
         aria-describedby={`verification-email-hint${error ? " verification-email-error" : ""}`}
         placeholder="name@example.com"

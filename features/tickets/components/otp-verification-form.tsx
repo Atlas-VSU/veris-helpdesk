@@ -1,92 +1,11 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
 import { CardArtwork } from "@/features/shared";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  getOtpErrorCode,
-  getOtpErrorMessage,
-  isOtpApiPayload,
-} from "@/features/tickets/otp-api";
-import { otpVerifySchema } from "@/features/tickets/schemas/otp";
-
-type VerificationErrorKind =
-  | "invalid-input"
-  | "wrong"
-  | "expired"
-  | "locked"
-  | "rate-limit"
-  | "server"
-  | "fallback";
-
-type VerificationError = {
-  kind: VerificationErrorKind;
-  message: string;
-};
-
-function getVerificationError(status: number, payload: unknown): VerificationError {
-  const errorCode = getOtpErrorCode(payload);
-
-  if (status === 400) {
-    return {
-      kind: "invalid-input",
-      message: getOtpErrorMessage(payload) ?? "Enter a valid 6-digit code.",
-    };
-  }
-
-  if (errorCode === "OTP_WRONG") {
-    return {
-      kind: "wrong",
-      message: "That code is not correct. Check the email and try again.",
-    };
-  }
-
-  if (errorCode === "OTP_EXPIRED") {
-    return {
-      kind: "expired",
-      message: "That code has expired. Request a new code to continue.",
-    };
-  }
-
-  if (errorCode === "OTP_LOCKED") {
-    return {
-      kind: "locked",
-      message: "All five attempts have been used. Request a new code to continue.",
-    };
-  }
-
-  if (status === 429) {
-    return {
-      kind: "rate-limit",
-      message: "Too many verification attempts. Please wait a few minutes and try again.",
-    };
-  }
-
-  if (status >= 500) {
-    return {
-      kind: "server",
-      message: "We couldn't verify the code right now. Please try again.",
-    };
-  }
-
-  return {
-    kind: "fallback",
-    message: "We couldn't verify that code. Please try again.",
-  };
-}
-
-type OtpVerificationFormProps = {
-  email: string;
-  requestMessage: string;
-  secondsUntilResend: number;
-  isResending: boolean;
-  resendError: string | null;
-  onResend: () => Promise<boolean>;
-  onChangeEmail: () => void;
-};
+import { useVerifyCode } from "@/features/tickets/hooks/use-verify-code";
+import type { OtpVerificationFormProps } from "@/features/tickets/entities/verification-types";
 
 export function OtpVerificationForm({
   email,
@@ -97,92 +16,11 @@ export function OtpVerificationForm({
   onResend,
   onChangeEmail,
 }: OtpVerificationFormProps) {
-  const router = useRouter();
-  const codeRef = useRef<HTMLInputElement>(null);
-  const [code, setCode] = useState("");
-  const [verificationError, setVerificationError] = useState<VerificationError | null>(null);
-  const [requiresNewCode, setRequiresNewCode] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  async function handleResend() {
-    setVerificationError(null);
-    const wasSent = await onResend();
-
-    if (wasSent) {
-      setCode("");
-      setRequiresNewCode(false);
-      window.requestAnimationFrame(() => codeRef.current?.focus());
-    }
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (isSubmitting) return;
-
-    const result = otpVerifySchema.safeParse({ email, code });
-
-    if (!result.success) {
-      setVerificationError({
-        kind: "invalid-input",
-        message: "Enter the complete 6-digit code.",
-      });
-      codeRef.current?.focus();
-      return;
-    }
-
-    setCode(result.data.code);
-    setVerificationError(null);
-    setIsSubmitting(true);
-
-    try {
-      const response = await fetch("/api/otp/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify(result.data),
-      });
-      const payload: unknown = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        const nextError = getVerificationError(response.status, payload);
-
-        setVerificationError(nextError);
-
-        if (nextError.kind === "expired" || nextError.kind === "locked") {
-          setCode("");
-          setRequiresNewCode(true);
-        } else if (nextError.kind === "wrong" || nextError.kind === "invalid-input") {
-          window.requestAnimationFrame(() => codeRef.current?.focus());
-        }
-        setIsSubmitting(false);
-        return;
-      }
-
-      if (
-        !isOtpApiPayload(payload) ||
-        !("message" in payload) ||
-        payload.message !== "Verified" ||
-        !("email" in payload) ||
-        payload.email !== result.data.email
-      ) {
-        throw new Error("Unexpected OTP verification response");
-      }
-
-      router.replace("/tickets");
-      router.refresh();
-    } catch {
-      setVerificationError({
-        kind: "fallback",
-        message: "We couldn't reach the verification service. Check your connection and try again.",
-      });
-      setIsSubmitting(false);
-    }
-  }
-
+  const {
+    code, codeRef, verificationError, requiresNewCode, isSubmitting,
+    hasCodeInputError, changeCode, handleResend, handleSubmit,
+  } = useVerifyCode(email, onResend);
   const isBusy = isSubmitting || isResending;
-  const hasCodeInputError =
-    verificationError?.kind === "wrong" || verificationError?.kind === "invalid-input";
 
   return (
     <form
@@ -219,16 +57,10 @@ export function OtpVerificationForm({
           inputMode="numeric"
           autoComplete="one-time-code"
           pattern="[0-9]{6}"
-          maxLength={6}
           required
           disabled={isBusy || requiresNewCode}
           value={code}
-          onChange={(event) => {
-            setCode(event.target.value.replace(/\D/g, "").slice(0, 6));
-            if (hasCodeInputError) {
-              setVerificationError(null);
-            }
-          }}
+          onChange={(event) => changeCode(event.target.value)}
           aria-invalid={hasCodeInputError}
           aria-describedby={`verification-code-hint verification-code-status${verificationError ? " verification-code-error" : ""}`}
           placeholder="000000"
