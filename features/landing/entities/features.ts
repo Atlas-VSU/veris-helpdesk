@@ -1,4 +1,4 @@
-import type { FeatureCardProps } from "../types/types";
+import type { FeatureCardProps } from "./types";
 
 export const features: FeatureCardProps[] = [
   {
