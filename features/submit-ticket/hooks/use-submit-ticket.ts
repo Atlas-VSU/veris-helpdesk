@@ -23,17 +23,20 @@ import { createTicketSchema } from "@/features/tickets/schemas/ticket";
 import { CAPTCHA_LOAD_ERROR, FIELD_ORDER, MAX_SUBJECT_LENGTH } from "@/features/submit-ticket/entities/constants";
 import { submitTicketAction } from "../actions";
 
+const initialErrors: TicketFormErrors = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+  ? {}
+  : { captcha: "Spam protection is unavailable. Please try again later." };
+
 export function useSubmitTicket() {
   const { formData, saved } = useSyncExternalStore(
     subscribeToTicketFormDraft,
     getTicketFormDraftSnapshot,
     getTicketFormDraftServerSnapshot,
   );
-  const [errors, setErrors] = useState<TicketFormErrors>({});
+  const [errors, setErrors] = useState<TicketFormErrors>(initialErrors);
   const [attachment, setAttachment] = useState<File | null>(null);
   const [rejectedAttachment, setRejectedAttachment] = useState<RejectedAttachment | null>(null);
   const [isValidatingAttachment, setIsValidatingAttachment] = useState(false);
-  const [fileInputKey, setFileInputKey] = useState(0);
   const [attachmentPreviewUrl, setAttachmentPreviewUrl] = useState<string | null>(null);
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
@@ -101,22 +104,8 @@ export function useSubmitTicket() {
     });
   }
 
-  async function handleFileChange(file: File | null) {
+  async function handleFileChange(file: File) {
     const validationId = ++fileValidationIdRef.current;
-
-    if (!file) {
-      setIsValidatingAttachment(false);
-      setAttachment(null);
-      setRejectedAttachment(null);
-      clearAttachmentPreview();
-      setErrors((current) => {
-        if (!current.attachment) return current;
-        const next = { ...current };
-        delete next.attachment;
-        return next;
-      });
-      return;
-    }
 
     const attachmentError = validateAttachmentMetadata(file);
     if (attachmentError) {
@@ -171,7 +160,6 @@ export function useSubmitTicket() {
     setAttachment(null);
     setRejectedAttachment(null);
     clearAttachmentPreview();
-    setFileInputKey((current) => current + 1);
     setErrors((current) => {
       if (!current.attachment) return current;
       const next = { ...current };
@@ -308,7 +296,7 @@ export function useSubmitTicket() {
     setCaptchaToken("");
     setCaptchaResetKey((current) => current + 1);
     setError(null);
-    setErrors(errors.captcha === CAPTCHA_LOAD_ERROR ? { captcha: CAPTCHA_LOAD_ERROR } : {});
+    setErrors(errors.captcha === CAPTCHA_LOAD_ERROR ? { captcha: CAPTCHA_LOAD_ERROR } : initialErrors);
     setConfirmation(null);
   }
 
@@ -329,7 +317,6 @@ export function useSubmitTicket() {
     attachmentPreviewUrl,
     fileName: attachment?.name ?? rejectedAttachment?.name ?? "",
     fileSize: attachment?.size ?? null,
-    fileInputKey,
     hasDraftContent: hasDraftFields || Boolean(attachment || rejectedAttachment),
     draftStatus: hasDraftFields ? (saved ? "Draft saved" : "Draft not saved. Keep this page open.") : null,
     isAttachmentRejected: Boolean(rejectedAttachment),

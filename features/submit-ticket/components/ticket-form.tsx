@@ -26,7 +26,6 @@ export function TicketForm({
   attachmentPreviewUrl,
   fileName,
   fileSize,
-  fileInputKey,
   hasDraftContent,
   draftStatus,
   isAttachmentRejected,
@@ -330,7 +329,6 @@ export function TicketForm({
           <FileUploadField
             disabled={isSubmitting}
             error={errorMessage("attachment")}
-            fileInputKey={fileInputKey}
             fileName={fileName}
             fileSize={fileSize}
             isRejected={isAttachmentRejected}

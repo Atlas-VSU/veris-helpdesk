@@ -17,7 +17,11 @@ export function TurnstileWidget({ onError, onTokenChange, resetKey }: TurnstileW
   }, [onError, onTokenChange]);
 
   const renderWidget = useCallback(() => {
-    if (!siteKey || !containerRef.current || !window.turnstile || widgetIdRef.current) return;
+    if (!siteKey || !containerRef.current || widgetIdRef.current) return;
+    if (!window.turnstile) {
+      callbacksRef.current.onError(CAPTCHA_LOAD_ERROR);
+      return;
+    }
 
     widgetIdRef.current = window.turnstile.render(containerRef.current, {
       sitekey: siteKey,
@@ -37,7 +41,7 @@ export function TurnstileWidget({ onError, onTokenChange, resetKey }: TurnstileW
   }, [siteKey]);
 
   useEffect(() => {
-    renderWidget();
+    if (window.turnstile) renderWidget();
     return () => {
       if (widgetIdRef.current && window.turnstile) {
         window.turnstile.remove(widgetIdRef.current);
@@ -54,15 +58,14 @@ export function TurnstileWidget({ onError, onTokenChange, resetKey }: TurnstileW
     }
   }, [resetKey]);
 
-  if (!siteKey) {
-    return <p className="text-sm font-medium text-destructive" role="alert">Spam protection is unavailable. Please try again later.</p>;
-  }
+  if (!siteKey) return null;
 
   return (
     <div>
       <Script
         id="cloudflare-turnstile"
         onError={() => callbacksRef.current.onError(CAPTCHA_LOAD_ERROR)}
+        onLoad={renderWidget}
         onReady={renderWidget}
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         strategy="afterInteractive"

@@ -58,12 +58,11 @@ export type FileUploadFieldProps = {
   disabled: boolean;
   fileName: string;
   fileSize: number | null;
-  fileInputKey: number;
   isRejected: boolean;
   isValidating?: boolean;
   previewUrl: string | null;
   error?: string;
-  onChange: (file: File | null) => void;
+  onChange: (file: File) => void;
   onClear: () => void;
   onDrop: (event: DragEvent<HTMLDivElement>) => void;
 };
@@ -74,7 +73,6 @@ export type TicketFormProps = {
   attachmentPreviewUrl: string | null;
   fileName: string;
   fileSize: number | null;
-  fileInputKey: number;
   hasDraftContent: boolean;
   draftStatus: string | null;
   isAttachmentRejected: boolean;
@@ -83,7 +81,7 @@ export type TicketFormProps = {
   onInputChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
   onSelectChange: (name: "userType" | "service" | "priority", value: string | null) => void;
   onConsentChange: (event: ChangeEvent<HTMLInputElement>) => void;
-  onFileChange: (file: File | null) => void;
+  onFileChange: (file: File) => void;
   onClearFile: () => void;
   onDropFile: (event: DragEvent<HTMLDivElement>) => void;
   captchaResetKey: number;
