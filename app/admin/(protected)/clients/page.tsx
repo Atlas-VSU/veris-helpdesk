@@ -7,5 +7,10 @@
 import { UnderConstruction } from "@/features/admin/components/UnderConstruction";
 
 export default function ClientsPage() {
-  return <UnderConstruction title="Clients" />;
+  return (
+    <UnderConstruction
+      title="Clients"
+      description="The client directory is under construction. Open a ticket to see the client's contact details."
+    />
+  );
 }

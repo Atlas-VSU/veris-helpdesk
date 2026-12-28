@@ -7,5 +7,10 @@
 import { UnderConstruction } from "@/features/admin/components/UnderConstruction";
 
 export default function CategoriesPage() {
-  return <UnderConstruction title="Ticket categories" />;
+  return (
+    <UnderConstruction
+      title="Ticket categories"
+      description="Category management is under construction. You can filter tickets by service on the Tickets page."
+    />
+  );
 }
