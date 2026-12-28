@@ -2,47 +2,15 @@
 
 import Link from "next/link";
 import { CardArtwork, CompactIntro } from "@/features/shared";
-import { ArrowRight, ListFilter, Search, Ticket as TicketIcon } from "lucide-react";
+import { ArrowRight, Search, Ticket as TicketIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { TicketFilterMenu } from "@/features/tickets/components/ticket-filter-menu";
+import { TicketFilterSelect } from "@/features/tickets/components/ticket-filter-select";
 import type { PublicTicket, TicketStatusFilter } from "@/features/tickets/types/ticket-list";
-import {
-  formatTicketDate,
-  statusLabels,
-  ticketStatusOptions,
-} from "@/features/tickets/utils/ticket-list";
+import { formatTicketDate, ticketStatusOptions } from "@/features/tickets/utils/ticket-list";
 import { TicketPriorityBadge, TicketStatusBadge } from "@/features/client-ticket/components/ticket-badges";
-
-const statusDotClass = {
-  new: "bg-[var(--blue)]",
-  open: "bg-[var(--sage)]",
-  in_progress: "bg-primary",
-  waiting_for_client: "bg-status-awaiting-reply",
-  resolved: "bg-success",
-  closed: "bg-muted-foreground",
-} as const;
-
-function StatusFilterLabel({ status }: { status: TicketStatusFilter }) {
-  return (
-    <span className="inline-flex min-w-0 items-center gap-2">
-      <span className="inline-flex size-4 shrink-0 items-center justify-center">
-        {status ? (
-          <span aria-hidden="true" className={`size-2 rounded-full ${statusDotClass[status]}`} />
-        ) : (
-          <ListFilter aria-hidden="true" className="size-4 text-muted-foreground" />
-        )}
-      </span>
-      {status ? statusLabels[status] : ticketStatusOptions[0].label}
-    </span>
-  );
-}
+import { ticketListSchema } from "@/features/client-ticket/schemas/ticket-detail";
 
 export function ClientTicketsList() {
   const [tickets, setTickets] = useState<PublicTicket[]>([]);
@@ -69,14 +37,11 @@ export function ClientTicketsList() {
         const response = await fetch(`/api/tickets?${params.toString()}`, {
           signal: controller.signal,
         });
-        let body: { data?: PublicTicket[]; error?: string } = {};
-        try {
-          body = (await response.json()) as { data?: PublicTicket[]; error?: string };
-        } catch {
-          body = {};
-        }
+        const body = response.ok ? await response.json().catch(() => null) : null;
+        if (controller.signal.aborted) return;
+        const result = ticketListSchema.safeParse(body?.data);
 
-        if (!response.ok) {
+        if (!result.success) {
           if (response.status === 401) {
             setError({
               message: "Your session expired. Please verify your email again.",
@@ -91,7 +56,7 @@ export function ClientTicketsList() {
           return;
         }
 
-        setTickets(body.data ?? []);
+        setTickets(result.data);
       } catch (requestError) {
         if (requestError instanceof DOMException && requestError.name === "AbortError") {
           return;
@@ -117,40 +82,26 @@ export function ClientTicketsList() {
         Check the status of your requests and reply to the support team.
       </CompactIntro>
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
-        <div className="mb-8 grid gap-3 md:grid-cols-[1fr_13rem]">
+        <div className="mb-5 grid grid-cols-[minmax(0,1fr)_auto] gap-2 md:mb-8 md:grid-cols-[1fr_13rem] md:gap-3">
           <label className="relative">
             <span className="sr-only">Search tickets</span>
             <Search aria-hidden="true" className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              className="pl-9"
+              className="h-11 pl-9 md:h-10"
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search by ticket number or subject"
+              placeholder="Search tickets"
               type="search"
               value={search}
             />
           </label>
-          <Select
-            onValueChange={(value) => setStatus((value ?? "") as TicketStatusFilter)}
-            value={status}
-          >
-            <SelectTrigger
-              aria-label="Filter tickets by status"
-              className={`h-10 w-full bg-background data-[size=default]:h-10 ${status ? "border-primary/40 bg-primary/5" : ""}`}
-            >
-              <SelectValue><StatusFilterLabel status={status} /></SelectValue>
-            </SelectTrigger>
-            <SelectContent alignItemWithTrigger={false} className="border border-border bg-popover p-1 shadow-soft">
-              {ticketStatusOptions.map((option) => (
-                <SelectItem
-                  className="min-h-10 px-3 text-sm data-highlighted:bg-accent/50"
-                  key={option.value || "all-statuses"}
-                  value={option.value}
-                >
-                  <StatusFilterLabel status={option.value} />
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <TicketFilterMenu count={status ? 1 : 0} onReset={() => setStatus("")}>
+            <TicketFilterSelect
+              label="Filter tickets by status"
+              options={ticketStatusOptions}
+              value={status}
+              onChange={setStatus}
+            />
+          </TicketFilterMenu>
         </div>
 
         {isLoading && (
