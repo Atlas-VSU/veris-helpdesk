@@ -4,13 +4,13 @@
     page.tsx under categories/ — Renders the interface for creating, editing, activating, or deactivating ticket categories.    
 */
 
+import { UnderConstruction } from "@/features/admin/components/UnderConstruction";
+
 export default function CategoriesPage() {
   return (
-    <main className="p-6">
-      <h1 className="text-3xl font-bold">Ticket categories</h1>
-      <p className="mt-4 text-muted-foreground">
-        Create and manage the categories available to support requests.
-      </p>
-    </main>
+    <UnderConstruction
+      title="Ticket categories"
+      description="Category management is under construction. You can filter tickets by service on the Tickets page."
+    />
   );
 }

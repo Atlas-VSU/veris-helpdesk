@@ -5,6 +5,7 @@
 */
 
 import { redirect } from "next/navigation";
+import { CardArtwork, DraggableCutouts, LandingBackdrop } from "@/features/shared";
 import { AdminLoginForm } from "@/features/admin/components/AdminLoginForm";
 import { getAdminSession } from "@/lib/admin-auth";
 
@@ -14,21 +15,23 @@ export default async function AdminLoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12 sm:px-6">
-      <div className="w-full max-w-md space-y-6">
-        <header className="text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
-            VERIS Admin
-          </p>
-          <h1 className="mt-2 font-serif text-3xl font-semibold text-foreground sm:text-4xl">
-            Admin sign in
+    <main className="relative isolate flex min-h-screen overflow-clip flex-col items-center justify-center bg-background px-4 py-12 sm:px-6">
+      <LandingBackdrop />
+      <div className="relative mx-auto grid w-full max-w-6xl place-items-center">
+        <div className="hidden lg:contents">
+          <DraggableCutouts side="left" />
+          <DraggableCutouts side="right" />
+        </div>
+        <div className="relative isolate w-full max-w-[480px] overflow-hidden rounded-paper border border-border bg-card px-6 pt-20 pb-8 shadow-soft sm:px-10 sm:pb-10">
+          <CardArtwork />
+          <h1 className="text-4xl font-semibold leading-tight tracking-[-0.055em] sm:text-5xl">
+            Admin <span className="text-primary">sign in</span>
           </h1>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Sign in with an authorized administrator account.
+          <p className="mt-3 mb-7 leading-relaxed text-muted-foreground">
+            Use your administrator account to manage support tickets.
           </p>
-        </header>
-
-        <AdminLoginForm />
+          <AdminLoginForm />
+        </div>
       </div>
     </main>
   );

@@ -1,14 +1,17 @@
-import { features } from "../data/features";
+"use client";
+
+import { useFeatureReveal } from "../hooks/useFeatureReveal";
+import { features } from "../entities/features";
 import { FeatureCard } from "./feature-card";
+import styles from "./landing.module.css";
 
 export function FeatureGrid() {
+  const grid = useFeatureReveal();
+
   return (
-    <section
-      aria-label="Support features"
-      className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-3"
-    >
+    <section ref={grid} aria-label="Support features" className={styles.benefits}>
       {features.map((feature) => (
-        <FeatureCard key={feature.title} {...feature} />
+        <FeatureCard key={feature.scene} {...feature} />
       ))}
     </section>
   );

@@ -1,10 +1,11 @@
 "use client";
 
-import { Loader2, Send } from "lucide-react";
+import { Check, Loader2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useHydrated } from "@/features/shared/hooks/useHydrated";
 import {
   Select,
   SelectContent,
@@ -12,53 +13,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type {
-  PriorityOption,
-  TicketFormProps,
-  UserTypeOption,
-} from "@/features/submit-ticket/types/types";
+import type { TicketFormProps } from "@/features/submit-ticket/entities/types";
+import { MAX_SUBJECT_LENGTH, PRIORITY_OPTIONS, USER_TYPE_OPTIONS } from "@/features/submit-ticket/entities/constants";
 import { FieldWithLabel, FileUploadField } from "@/features/submit-ticket/components/form-fields";
 import { TurnstileWidget } from "@/features/submit-ticket/components/turnstile-widget";
 import { PrivacyPolicyDialog } from "@/features/privacy/components/privacy-policy-dialog";
 import { SERVICE_OPTIONS } from "@/features/tickets/service-options";
-
-const MAX_SUBJECT_LENGTH = 200;
-
-const USER_TYPE_OPTIONS: readonly UserTypeOption[] = [
-  { value: "subscriber", label: "Subscriber" },
-  { value: "student", label: "Student" },
-];
-
-const PRIORITY_OPTIONS: readonly PriorityOption[] = [
-  {
-    value: "low",
-    label: "Low",
-    description: "Minor issue, little impact",
-    dotClassName: "bg-muted-foreground/60",
-    selectedClassName: "border-primary bg-muted/70 ring-1 ring-primary/30",
-  },
-  {
-    value: "medium",
-    label: "Medium",
-    description: "Standard request or impact",
-    dotClassName: "bg-primary",
-    selectedClassName: "border-primary bg-accent/55 ring-1 ring-primary/30",
-  },
-  {
-    value: "high",
-    label: "High",
-    description: "Major feature or team affected",
-    dotClassName: "bg-warning",
-    selectedClassName: "border-warning bg-warning/15 ring-1 ring-warning/35",
-  },
-  {
-    value: "urgent",
-    label: "Urgent",
-    description: "Outage or critical blocker",
-    dotClassName: "bg-destructive",
-    selectedClassName: "border-destructive bg-destructive/10 ring-1 ring-destructive/30",
-  },
-];
+import priorityStyles from "@/features/submit-ticket/components/priority-options.module.css";
 
 export function TicketForm({
   formData,
@@ -66,8 +27,8 @@ export function TicketForm({
   attachmentPreviewUrl,
   fileName,
   fileSize,
-  fileInputKey,
   hasDraftContent,
+  draftStatus,
   isAttachmentRejected,
   isValidatingAttachment,
   isSubmitting,
@@ -83,12 +44,15 @@ export function TicketForm({
   onCancel,
   onSubmit,
 }: TicketFormProps) {
+  const isHydrated = useHydrated();
   const errorMessage = (field: keyof typeof errors) => errors[field];
   const subjectCount = formData.subject.length;
 
   return (
     <form
-      className="rounded-3xl border border-border bg-card p-6 shadow-soft md:p-10"
+      method="post"
+      className="text-foreground"
+      aria-busy={isSubmitting}
       noValidate
       onSubmit={onSubmit}
     >
@@ -96,17 +60,16 @@ export function TicketForm({
         <p className="text-xs text-muted-foreground">
           Fields marked with <span aria-hidden="true" className="font-semibold text-destructive">*</span> are required.
         </p>
-        {hasDraftContent && (
+        {draftStatus && (
           <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
-            Draft saved
+            {draftStatus}
           </span>
         )}
       </div>
 
       <div className="space-y-8">
-        {/* Section 1: Contact Information */}
         <section aria-labelledby="contact-section-heading" className="space-y-5">
-          <h2 className="font-serif text-lg font-semibold text-foreground" id="contact-section-heading">
+          <h2 className="font-serif text-[1.5rem] font-semibold leading-tight tracking-tight sm:text-[1.75rem] text-foreground" id="contact-section-heading">
             1. Contact Information
           </h2>
 
@@ -122,6 +85,7 @@ export function TicketForm({
                 className="h-11 bg-card"
                 id="fullName"
                 name="fullName"
+                disabled={isSubmitting}
                 onChange={onInputChange}
                 placeholder="Jane Doe"
                 required
@@ -145,6 +109,7 @@ export function TicketForm({
                 className="h-11 bg-card"
                 id="email"
                 name="email"
+                disabled={isSubmitting}
                 onChange={onInputChange}
                 placeholder="jane@example.com"
                 required
@@ -161,7 +126,7 @@ export function TicketForm({
 
           <div className="grid gap-5 md:grid-cols-2">
             <fieldset className="flex flex-col gap-1.5">
-              <legend className="text-xs font-bold uppercase tracking-[0.04em] text-foreground">
+              <legend className="text-sm font-bold text-foreground">
                 User Type <span aria-hidden="true" className="text-destructive">*</span>
               </legend>
               <div className="grid h-11 grid-cols-2 gap-1 rounded-lg border border-border bg-muted/60 p-1" role="radiogroup">
@@ -180,6 +145,7 @@ export function TicketForm({
                         checked={isSelected}
                         className="sr-only"
                         name="userType"
+                        disabled={isSubmitting}
                         onChange={() => onSelectChange("userType", option.value)}
                         type="radio"
                         value={option.value}
@@ -199,7 +165,7 @@ export function TicketForm({
                 </>
               }
             >
-              <Select onValueChange={(value) => onSelectChange("service", value)} value={formData.service || null}>
+              <Select disabled={isSubmitting} onValueChange={(value) => onSelectChange("service", value)} value={formData.service || null}>
                 <SelectTrigger
                   aria-describedby={errorMessage("service") ? "service-error" : undefined}
                   aria-invalid={Boolean(errorMessage("service"))}
@@ -231,9 +197,8 @@ export function TicketForm({
           </div>
         </section>
 
-        {/* Section 2: Issue Details */}
         <section aria-labelledby="issue-section-heading" className="space-y-5 border-t border-border pt-8">
-          <h2 className="font-serif text-lg font-semibold text-foreground" id="issue-section-heading">
+          <h2 className="font-serif text-[1.5rem] font-semibold leading-tight tracking-tight sm:text-[1.75rem] text-foreground" id="issue-section-heading">
             2. Issue Details
           </h2>
 
@@ -258,6 +223,7 @@ export function TicketForm({
               id="subject"
               maxLength={MAX_SUBJECT_LENGTH}
               name="subject"
+              disabled={isSubmitting}
               onChange={onInputChange}
               placeholder="Brief summary of the issue"
               required
@@ -284,6 +250,7 @@ export function TicketForm({
               className="min-h-32 resize-y bg-card"
               id="description"
               name="description"
+              disabled={isSubmitting}
               onChange={onInputChange}
               placeholder="Please provide as much detail as possible..."
               required
@@ -305,18 +272,18 @@ export function TicketForm({
             aria-invalid={Boolean(errorMessage("priority"))}
             className="flex flex-col gap-2"
           >
-            <legend className="text-xs font-bold uppercase tracking-[0.04em] text-foreground">
+            <legend className="text-sm font-bold text-foreground">
               Priority Level <span aria-hidden="true" className="text-destructive">*</span>
             </legend>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup">
+            <div className={`${priorityStyles.grid} grid grid-cols-2 gap-1.5 sm:gap-2.5 lg:grid-cols-4`} role="radiogroup">
               {PRIORITY_OPTIONS.map((option) => {
                 const isSelected = formData.priority === option.value;
                 return (
                   <label
-                    className={`flex cursor-pointer flex-col gap-1 rounded-xl border p-3 transition-colors has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 ${
+                    className={`${priorityStyles.option} flex min-h-11 cursor-pointer flex-col justify-center gap-1 rounded-xl border p-2 transition-colors sm:p-3 has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 ${
                       isSelected
                         ? option.selectedClassName
-                        : "border-border bg-card hover:border-input hover:bg-muted/35"
+                        : option.unselectedClassName
                     }`}
                     key={option.value}
                   >
@@ -324,16 +291,27 @@ export function TicketForm({
                       checked={isSelected}
                       className="sr-only"
                       id={`priority-${option.value}`}
+                      aria-label={option.label}
+                      aria-describedby={`priority-${option.value}-description`}
                       name="priority"
+                      disabled={isSubmitting}
                       onChange={() => onSelectChange("priority", option.value)}
                       type="radio"
                       value={option.value}
                     />
-                    <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                      <span aria-hidden="true" className={`size-2 rounded-full ${option.dotClassName}`} />
-                      {option.label}
+                    <span className="flex items-center justify-between gap-2 text-sm font-semibold text-foreground">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${option.dotClassName}`} />
+                        {option.label}
+                      </span>
+                      {isSelected && <Check aria-hidden="true" className="size-4 shrink-0" strokeWidth={3} />}
                     </span>
-                    <span className="text-xs leading-4 text-muted-foreground">{option.description}</span>
+                    <span
+                      className={`${priorityStyles.description} rounded-lg border border-border bg-popover px-2.5 py-2 text-xs leading-4 text-popover-foreground shadow-lg`}
+                      id={`priority-${option.value}-description`}
+                    >
+                      {option.description}
+                    </span>
                   </label>
                 );
               })}
@@ -346,15 +324,14 @@ export function TicketForm({
           </fieldset>
         </section>
 
-        {/* Section 3: Attachments & Verification */}
         <section aria-labelledby="verification-section-heading" className="space-y-6 border-t border-border pt-8">
-          <h2 className="font-serif text-lg font-semibold text-foreground" id="verification-section-heading">
+          <h2 className="font-serif text-[1.5rem] font-semibold leading-tight tracking-tight sm:text-[1.75rem] text-foreground" id="verification-section-heading">
             3. Attachments &amp; Verification
           </h2>
 
           <FileUploadField
+            disabled={isSubmitting}
             error={errorMessage("attachment")}
-            fileInputKey={fileInputKey}
             fileName={fileName}
             fileSize={fileSize}
             isRejected={isAttachmentRejected}
@@ -381,6 +358,7 @@ export function TicketForm({
                 className="mt-0.5 size-4 shrink-0 rounded border-input accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 id="consent"
                 name="consent"
+                disabled={isSubmitting}
                 onChange={onConsentChange}
                 required
                 type="checkbox"
@@ -401,11 +379,11 @@ export function TicketForm({
           <fieldset
             aria-describedby={errorMessage("captcha") ? "captcha-error" : undefined}
             aria-invalid={Boolean(errorMessage("captcha"))}
-            className="focus:outline-none"
+            className="min-w-0 overflow-x-auto focus:outline-none"
             id="captcha-section"
             tabIndex={-1}
           >
-            <legend className="mb-2 text-xs font-bold uppercase tracking-[0.04em] text-foreground">
+            <legend className="mb-2 text-sm font-bold text-foreground">
               Spam protection <span aria-hidden="true" className="text-destructive">*</span>
             </legend>
             <TurnstileWidget onError={onCaptchaError} onTokenChange={onCaptchaTokenChange} resetKey={captchaResetKey} />
@@ -417,7 +395,6 @@ export function TicketForm({
           </fieldset>
         </section>
 
-        {/* Footer Action Bar */}
         <div className="flex flex-col gap-4 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-0.5">
             <p className="text-sm font-medium text-foreground">You&apos;ll receive a ticket number after submitting.</p>
@@ -434,8 +411,8 @@ export function TicketForm({
               Clear form
             </Button>
             <Button
-              className="min-h-11 bg-primary px-6 font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 focus-visible:ring-ring"
-              disabled={isSubmitting || isValidatingAttachment}
+              className="min-h-11 bg-primary px-6 font-semibold text-primary-foreground hover:bg-foreground focus-visible:ring-ring"
+              disabled={!isHydrated || isSubmitting || isValidatingAttachment}
               type="submit"
             >
               {isSubmitting ? (

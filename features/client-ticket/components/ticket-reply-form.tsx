@@ -14,7 +14,8 @@ export function TicketReplyForm({ ticketNumber, closed, onSent }: {
   onSent: () => Promise<void>;
 }) {
   const [draft, setDraft] = useState("");
-  const [sending, setSending] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"send" | "refresh" | null>(null);
+  const busy = pendingAction !== null;
   const [feedback, setFeedback] = useState("");
   const [expired, setExpired] = useState(false);
   const inFlight = useRef(false);
@@ -24,7 +25,7 @@ export function TicketReplyForm({ ticketNumber, closed, onSent }: {
     try {
       await onSent();
       setExpired(false);
-      setFeedback(saved ? "Reply sent." : "Conversation refreshed. Check for your reply before sending again.");
+      setFeedback(saved ? "Reply sent." : "Conversation refreshed.");
     } catch (error) {
       const unauthorized = error instanceof TicketDetailRequestError && error.kind === "unauthorized";
       setExpired(unauthorized);
@@ -37,9 +38,9 @@ export function TicketReplyForm({ ticketNumber, closed, onSent }: {
   async function refresh() {
     if (inFlight.current) return;
     inFlight.current = true;
-    setSending(true);
+    setPendingAction("refresh");
     try { await refreshConversation(); }
-    finally { inFlight.current = false; setSending(false); }
+    finally { inFlight.current = false; setPendingAction(null); }
   }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -51,7 +52,7 @@ export function TicketReplyForm({ ticketNumber, closed, onSent }: {
       return;
     }
     inFlight.current = true;
-    setSending(true);
+    setPendingAction("send");
     setExpired(false);
     setFeedback("");
     try {
@@ -68,19 +69,19 @@ export function TicketReplyForm({ ticketNumber, closed, onSent }: {
       setFeedback(error instanceof Error ? error.message : "Unable to send your reply. Your draft is still here.");
     } finally {
       inFlight.current = false;
-      setSending(false);
+      setPendingAction(null);
     }
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-3xl border border-border bg-card p-5 sm:p-7" aria-busy={sending}>
+    <form onSubmit={submit} className="space-y-3 rounded-paper border border-border bg-card p-5 sm:p-7" aria-busy={busy}>
       <label htmlFor="ticket-reply" className="font-semibold">Reply to support</label>
-      <Textarea id="ticket-reply" value={draft} onChange={(event) => setDraft(event.target.value)} disabled={sending || closed} rows={5} aria-describedby="reply-feedback" />
+      <Textarea id="ticket-reply" value={draft} onChange={(event) => setDraft(event.target.value)} disabled={busy || closed} rows={5} aria-describedby="reply-feedback" />
       {closed && <p>This ticket is closed and cannot receive replies.</p>}
       <p id="reply-feedback" role="status" className="text-sm">{feedback}</p>
       {expired && <Link href="/verify" target="_blank" rel="noopener noreferrer" className="block underline">Verify email in a new tab</Link>}
-      <Button type="submit" disabled={sending || closed || !draft.trim()}>{sending ? "Sending…" : "Send reply"}</Button>
-      <Button type="button" variant="outline" disabled={sending} onClick={refresh}>Refresh conversation</Button>
+      <Button className="max-sm:min-h-11 max-sm:w-full" type="submit" disabled={busy || closed || !draft.trim()}>{pendingAction === "send" ? "Sending…" : "Send reply"}</Button>
+      <Button className="max-sm:min-h-11 max-sm:w-full" type="button" variant="outline" disabled={busy} onClick={refresh}>{pendingAction === "refresh" ? "Refreshing…" : "Refresh conversation"}</Button>
     </form>
   );
 }

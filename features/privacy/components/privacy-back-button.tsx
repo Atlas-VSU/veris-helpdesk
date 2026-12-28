@@ -2,8 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-
-type BackRouter = { back: () => void; push: (href: string) => void };
+import type { BackRouter } from "@/features/privacy/entities/types";
 
 // Go back to the page the visitor came from. If the policy was opened directly
 // (no earlier page in this tab), go to the home page instead.

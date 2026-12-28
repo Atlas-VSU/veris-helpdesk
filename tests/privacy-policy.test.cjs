@@ -5,7 +5,8 @@ const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { loadTs } = require("./helpers/load-ts.cjs");
 
-function MockLink({ href, children, ...props }) {
+function MockLink({ href, children, replace, ...props }) {
+  if (href.startsWith("#section-")) assert.equal(replace, true);
   return React.createElement("a", { href, ...props }, children);
 }
 
@@ -31,13 +32,18 @@ function dialogMock() {
 test("privacy page offers a back button instead of a Submit Ticket link", () => {
   const { default: PrivacyPage } = loadTs("app/(public)/privacy/page.tsx", {
     "next/link": MockLink,
+    "@/features/shared": { CompactIntro: ({ title }) => React.createElement("h1", null, title) },
     "@/features/privacy/components/privacy-back-button": {
       PrivacyBackButton: ({ children }) => React.createElement("button", { "data-back": "true" }, children),
     },
   });
   const html = renderToStaticMarkup(React.createElement(PrivacyPage));
 
-  assert.match(html, /<h1[^>]*>Privacy Policy<\/h1>/);
+  assert.match(html, /<h1[^>]*>Privacy <span>Policy<\/span><\/h1>/);
+  for (const [, target] of html.matchAll(/href="#(section-\d+)"/g)) {
+    assert.ok(html.includes(`id="${target}"`));
+  }
+  assert.match(html, /href="#section-1"/);
   assert.match(html, /data-back="true"[^>]*>Go back<\/button>/);
   assert.doesNotMatch(html, /href="\/submit-ticket"/);
 });

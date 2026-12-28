@@ -145,7 +145,7 @@ export function TicketOverviewContent({ data }: { data: AdminDashboardData }) {
           Ticket summary
         </h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <article className="rounded-2xl border border-border bg-card p-5 text-card-foreground">
+          <article className="rounded-paper border border-border bg-card p-5 text-card-foreground">
             <header className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-sm font-semibold text-muted-foreground">
@@ -153,14 +153,14 @@ export function TicketOverviewContent({ data }: { data: AdminDashboardData }) {
                 </p>
                 <p
                   data-testid="metric-total-tickets"
-                  className="mt-2 font-serif text-3xl font-bold tabular-nums text-foreground"
+                  className="mt-2 text-3xl font-bold tracking-tight tabular-nums text-foreground"
                 >
                   {totalTickets}
                 </p>
               </div>
               <span
                 aria-hidden="true"
-                className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"
+                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--gold)]/30 text-foreground"
               >
                 <TicketCheck className="size-5" />
               </span>
@@ -174,7 +174,7 @@ export function TicketOverviewContent({ data }: { data: AdminDashboardData }) {
 
           <article
             className={cn(
-              "rounded-2xl border bg-card p-5 text-card-foreground",
+              "rounded-paper border bg-card p-5 text-card-foreground",
               hasUrgent ? "border-destructive/45" : "border-border",
             )}
           >
@@ -186,7 +186,7 @@ export function TicketOverviewContent({ data }: { data: AdminDashboardData }) {
                 <p
                   data-testid="metric-urgent-tickets"
                   className={cn(
-                    "mt-2 font-serif text-3xl font-bold tabular-nums",
+                    "mt-2 text-3xl font-bold tracking-tight tabular-nums",
                     hasUrgent ? "text-destructive" : "text-foreground",
                   )}
                 >
@@ -196,7 +196,7 @@ export function TicketOverviewContent({ data }: { data: AdminDashboardData }) {
               <span
                 aria-hidden="true"
                 className={cn(
-                  "flex size-10 shrink-0 items-center justify-center rounded-xl",
+                  "flex size-10 shrink-0 items-center justify-center rounded-full",
                   hasUrgent
                     ? "bg-destructive text-destructive-foreground"
                     : "bg-muted text-muted-foreground",
@@ -230,7 +230,7 @@ export function TicketOverviewContent({ data }: { data: AdminDashboardData }) {
       {/* Counts by status */}
       <section
         aria-labelledby="status-breakdown-heading"
-        className="rounded-2xl border border-border bg-card p-5 text-card-foreground"
+        className="rounded-paper border border-border bg-card p-5 text-card-foreground"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2
@@ -308,7 +308,7 @@ export function TicketOverviewContent({ data }: { data: AdminDashboardData }) {
       {/* Recent tickets */}
       <section
         aria-labelledby="recent-tickets-heading"
-        className="rounded-2xl border border-border bg-card p-5 text-card-foreground"
+        className="rounded-paper border border-border bg-card p-5 text-card-foreground"
       >
         <div className="border-b border-border pb-4">
           <h2
@@ -364,7 +364,7 @@ export function TicketOverviewErrorState() {
     <section
       role="alert"
       data-testid="ticket-overview-error"
-      className="rounded-2xl border border-destructive/45 bg-card p-6 text-card-foreground"
+      className="rounded-paper border border-destructive/45 bg-card p-6 text-card-foreground"
     >
       <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3.5">
@@ -401,19 +401,19 @@ export function TicketOverviewSkeleton() {
     <div aria-busy="true" className="space-y-6">
       <progress className="sr-only" aria-label="Loading ticket data" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 motion-safe:animate-pulse">
-        <div className="h-32 rounded-2xl border border-border bg-card p-5">
+        <div className="h-32 rounded-paper border border-border bg-card p-5">
           <div className="h-4 w-24 rounded bg-muted" />
           <div className="mt-3 h-9 w-16 rounded bg-muted" />
           <div className="mt-4 h-3 w-40 rounded bg-muted" />
         </div>
-        <div className="h-32 rounded-2xl border border-border bg-card p-5">
+        <div className="h-32 rounded-paper border border-border bg-card p-5">
           <div className="h-4 w-28 rounded bg-muted" />
           <div className="mt-3 h-9 w-16 rounded bg-muted" />
           <div className="mt-4 h-3 w-36 rounded bg-muted" />
         </div>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-5 motion-safe:animate-pulse">
+      <div className="rounded-paper border border-border bg-card p-5 motion-safe:animate-pulse">
         <div className="h-5 w-36 rounded bg-muted" />
         <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, index) => (
@@ -432,7 +432,7 @@ export function TicketOverviewSkeleton() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-5 motion-safe:animate-pulse">
+      <div className="rounded-paper border border-border bg-card p-5 motion-safe:animate-pulse">
         <div className="h-5 w-32 rounded bg-muted" />
         <div className="mt-4 space-y-3">
           {Array.from({ length: 4 }).map((_, index) => (

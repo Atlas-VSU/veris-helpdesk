@@ -1,25 +1,17 @@
-import type { TicketFormData } from "@/features/submit-ticket/types/types";
-import type { TicketPriority, UserType } from "@/types/database";
+import { SERVICE_OPTIONS } from "@/features/tickets/service-options";
+import type { TicketFormData } from "@/features/submit-ticket/entities/types";
+import {
+  INITIAL_TICKET_FORM_DATA,
+  PRIORITY_OPTIONS,
+  TICKET_FORM_DRAFT_KEY,
+  USER_TYPE_OPTIONS,
+} from "@/features/submit-ticket/entities/constants";
 
-export const TICKET_FORM_DRAFT_KEY = "veris:submit-ticket-draft";
-
-export const INITIAL_TICKET_FORM_DATA: TicketFormData = {
-  fullName: "",
-  email: "",
-  userType: "subscriber",
-  service: "",
-  subject: "",
-  description: "",
-  priority: "low",
-  consent: false,
-};
-
-const VALID_USER_TYPES: ReadonlySet<UserType> = new Set(["subscriber", "student"]);
-const VALID_PRIORITIES: ReadonlySet<TicketPriority> = new Set(["low", "medium", "high", "urgent"]);
+export { TICKET_FORM_DRAFT_KEY };
 
 const listeners = new Set<() => void>();
-let cachedRaw: string | null | undefined;
-let cachedSnapshot: TicketFormData = INITIAL_TICKET_FORM_DATA;
+const emptyDraft = { formData: INITIAL_TICKET_FORM_DATA, saved: false };
+let snapshot: typeof emptyDraft | undefined;
 
 function notifyListeners(): void {
   listeners.forEach((listener) => listener());
@@ -36,17 +28,11 @@ function parseDraft(raw: string | null, fallback: TicketFormData): TicketFormDat
     return {
       fullName: typeof record.fullName === "string" ? record.fullName : fallback.fullName,
       email: typeof record.email === "string" ? record.email : fallback.email,
-      userType:
-        typeof record.userType === "string" && VALID_USER_TYPES.has(record.userType as UserType)
-          ? (record.userType as UserType)
-          : fallback.userType,
-      service: typeof record.service === "string" ? record.service : fallback.service,
+      userType: USER_TYPE_OPTIONS.find(({ value }) => value === record.userType)?.value ?? fallback.userType,
+      service: SERVICE_OPTIONS.find((option) => option === record.service) ?? fallback.service,
       subject: typeof record.subject === "string" ? record.subject : fallback.subject,
       description: typeof record.description === "string" ? record.description : fallback.description,
-      priority:
-        typeof record.priority === "string" && VALID_PRIORITIES.has(record.priority as TicketPriority)
-          ? (record.priority as TicketPriority)
-          : fallback.priority,
+      priority: PRIORITY_OPTIONS.find(({ value }) => value === record.priority)?.value ?? fallback.priority,
       consent: typeof record.consent === "boolean" ? record.consent : fallback.consent,
     };
   } catch {
@@ -71,54 +57,35 @@ export function subscribeToTicketFormDraft(listener: () => void): () => void {
   };
 }
 
-export function getTicketFormDraftServerSnapshot(): TicketFormData {
-  return INITIAL_TICKET_FORM_DATA;
+export function getTicketFormDraftServerSnapshot() {
+  return emptyDraft;
 }
 
-export function getTicketFormDraftSnapshot(): TicketFormData {
-  if (typeof window === "undefined") return INITIAL_TICKET_FORM_DATA;
+export function getTicketFormDraftSnapshot() {
+  if (typeof window === "undefined") return emptyDraft;
+  if (!snapshot) {
+    const formData = readTicketFormDraft();
+    snapshot = formData ? { formData, saved: true } : emptyDraft;
+  }
+  return snapshot;
+}
 
-  let raw: string | null = null;
+export function writeTicketFormDraft(formData: TicketFormData): void {
   try {
-    raw = window.sessionStorage.getItem(TICKET_FORM_DRAFT_KEY);
+    window.sessionStorage.setItem(TICKET_FORM_DRAFT_KEY, JSON.stringify(formData));
+    snapshot = { formData, saved: true };
   } catch {
-    return cachedSnapshot;
+    snapshot = { formData, saved: false };
   }
-
-  if (raw === cachedRaw) return cachedSnapshot;
-
-  cachedRaw = raw;
-  cachedSnapshot = parseDraft(raw, INITIAL_TICKET_FORM_DATA) ?? INITIAL_TICKET_FORM_DATA;
-  return cachedSnapshot;
-}
-
-export function writeTicketFormDraft(data: TicketFormData): void {
-  const serialized = JSON.stringify(data);
-  cachedRaw = serialized;
-  cachedSnapshot = data;
-
-  if (typeof window !== "undefined") {
-    try {
-      window.sessionStorage.setItem(TICKET_FORM_DRAFT_KEY, serialized);
-    } catch {
-      // Ignore storage quota or private browsing errors.
-    }
-  }
-
   notifyListeners();
 }
 
 export function clearTicketFormDraft(): void {
-  cachedRaw = null;
-  cachedSnapshot = INITIAL_TICKET_FORM_DATA;
-
-  if (typeof window !== "undefined") {
-    try {
-      window.sessionStorage.removeItem(TICKET_FORM_DRAFT_KEY);
-    } catch {
-      // Ignore storage access errors.
-    }
+  snapshot = emptyDraft;
+  try {
+    window.sessionStorage.removeItem(TICKET_FORM_DRAFT_KEY);
+  } catch {
+    // A blocked session store must not prevent clearing the in-memory draft.
   }
-
   notifyListeners();
 }

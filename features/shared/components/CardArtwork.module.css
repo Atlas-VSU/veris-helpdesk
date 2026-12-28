@@ -1,0 +1,33 @@
+.artwork {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 132px;
+  height: 57px;
+  overflow: visible;
+  pointer-events: none;
+  z-index: -1;
+}
+.artwork svg { position: absolute; overflow: visible; }
+.flower {
+  width: 118px;
+  top: -56px;
+  right: -40px;
+  fill: var(--sky);
+  rotate: -14deg;
+}
+.ticket {
+  width: 58px;
+  top: 0;
+  right: 38px;
+  fill: var(--gold);
+  rotate: -13deg;
+  filter: drop-shadow(0 2px 2px rgb(44 44 36 / .13));
+}
+.star {
+  width: 20px;
+  top: 18px;
+  right: 22px;
+  fill: var(--green);
+  rotate: 18deg;
+}

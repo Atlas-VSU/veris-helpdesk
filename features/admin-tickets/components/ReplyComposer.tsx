@@ -18,13 +18,17 @@ import {
 import { replyBodySchema } from "@/features/tickets/schemas/reply";
 import { cn } from "@/lib/utils";
 import { WorkspaceError } from "../services/workspace";
+import type { WorkspaceAction } from "../types";
 
 type Props = {
-  busy: boolean;
+  pending: WorkspaceAction | null;
+  sessionExpired: boolean;
+  onDraftChange?: (present: boolean) => void;
   closed: boolean;
   runAction: (
     action: () => Promise<void>,
     report: (message: string) => void,
+    kind: WorkspaceAction,
   ) => Promise<void>;
   send: (body: string, file: File | null) => Promise<void>;
   refresh: () => Promise<void>;
@@ -33,7 +37,9 @@ type Props = {
 const MAX_REPLY_CHARS = 5000;
 
 export function ReplyComposer({
-  busy,
+  pending,
+  sessionExpired,
+  onDraftChange,
   closed,
   runAction,
   send,
@@ -50,6 +56,7 @@ export function ReplyComposer({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [needsRefresh, setNeedsRefresh] = useState(false);
+  const busy = Boolean(pending);
 
   const parsed = replyBodySchema.safeParse(body);
   const trimmedLength = body.trim().length;
@@ -72,7 +79,7 @@ export function ReplyComposer({
   return (
     <section
       aria-labelledby="reply-composer-heading"
-      className="rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6"
+      className="rounded-paper border border-border bg-card p-5 text-card-foreground sm:p-6"
     >
       <div className="flex items-start gap-3 border-b border-border pb-4">
         <span
@@ -84,12 +91,12 @@ export function ReplyComposer({
         <div className="min-w-0">
           <h2
             id="reply-composer-heading"
-            className="font-serif text-lg font-bold leading-tight text-foreground"
+            className="tracking-tight text-lg font-bold leading-tight text-foreground"
           >
             Reply to client
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Posted to the conversation thread and emailed to the requester.
+            The client can read your reply here and by email.
           </p>
         </div>
       </div>
@@ -125,11 +132,12 @@ export function ReplyComposer({
             }
             setBody("");
             setFile(null);
+            onDraftChange?.(false);
             reset((n) => n + 1);
             setNotice("Reply saved.");
             setNeedsRefresh(true);
             await reload();
-          }, setError);
+          }, setError, "send");
         }}
       >
         <div>
@@ -159,7 +167,10 @@ export function ReplyComposer({
                   ? "Reopen this ticket to write a reply…"
                   : "Write a clear, helpful update for the client…"
               }
-              onChange={(event) => setBody(event.target.value)}
+              onChange={(event) => {
+                setBody(event.target.value);
+                onDraftChange?.(Boolean(event.target.value || file));
+              }}
               className={cn(
                 "mt-1.5 block min-h-32 w-full resize-y rounded-control border bg-card px-3.5 py-2.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground transition-colors duration-fast focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-ring disabled:border-border disabled:bg-muted disabled:text-muted-foreground sm:text-base",
                 hasBodyError ? "border-destructive" : "border-input",
@@ -179,7 +190,10 @@ export function ReplyComposer({
 
         <ReplyAttachmentPicker
           value={file}
-          onChange={setFile}
+          onChange={(nextFile) => {
+            setFile(nextFile);
+            onDraftChange?.(Boolean(body || nextFile));
+          }}
           onValidationStateChange={setValidation}
           resetKey={resetKey}
           disabled={closed || busy}
@@ -191,7 +205,7 @@ export function ReplyComposer({
             disabled={disabled}
             className="focus-on-brand inline-flex min-h-control items-center justify-center gap-2 rounded-control bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-[background-color,box-shadow] duration-fast hover:bg-primary/95 hover:shadow-[inset_0_0_0_1px_var(--foreground)] active:shadow-[inset_0_0_0_2px_var(--foreground)] disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
           >
-            {busy ? (
+            {pending === "send" ? (
               <>
                 <Loader2
                   aria-hidden="true"
@@ -215,7 +229,7 @@ export function ReplyComposer({
                 setError("");
                 await reload();
                 setNotice("Conversation refreshed.");
-              }, setError)
+              }, setError, "refresh")
             }
             className={cn(
               "inline-flex min-h-control items-center justify-center gap-1.5 rounded-control border px-3.5 py-2 text-sm font-semibold transition-colors duration-fast focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-ring disabled:border-border disabled:bg-muted disabled:text-muted-foreground",
@@ -226,7 +240,7 @@ export function ReplyComposer({
           >
             <RefreshCw
               aria-hidden="true"
-              className={cn("size-4", busy && "motion-safe:animate-spin")}
+              className={cn("size-4", pending === "refresh" && "motion-safe:animate-spin")}
             />
             <span>Refresh conversation</span>
           </button>
@@ -258,7 +272,7 @@ export function ReplyComposer({
         </div>
       )}
 
-      {error && (
+      {(sessionExpired || error) && (
         <div
           role="alert"
           className="mt-4 flex items-start gap-2.5 rounded-xl border border-destructive/45 bg-destructive/5 px-3.5 py-3 text-sm font-medium text-destructive"
@@ -267,7 +281,15 @@ export function ReplyComposer({
             aria-hidden="true"
             className="mt-0.5 size-4 shrink-0"
           />
-          <span>{error}</span>
+          {sessionExpired ? (
+            <span>
+              Your session expired. Your draft is still here.{" "}
+              <a href="/admin/login" target="_blank" rel="noopener noreferrer" className="underline">
+                Sign in again
+              </a>{" "}
+              in a new tab, then return here to retry.
+            </span>
+          ) : <span>{error}</span>}
         </div>
       )}
     </section>

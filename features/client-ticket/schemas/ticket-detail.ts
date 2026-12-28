@@ -45,6 +45,8 @@ export const clientTicketDetailSchema = z.object({
   attachments: z.array(ticketAttachmentSchema).default([]),
 });
 
+export const ticketListSchema = clientTicketDetailSchema.omit({ messages: true, attachments: true }).array();
+
 export const clientTicketDetailResponseSchema = z.object({
   data: clientTicketDetailSchema,
 });

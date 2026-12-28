@@ -41,6 +41,7 @@ import { PriorityBadge } from "./PriorityBadge";
 import { ReplyComposer } from "./ReplyComposer";
 import { StatusBadge } from "./StatusBadge";
 import { TriageControls } from "./TriageControls";
+import type { WorkspaceAction } from "../types";
 
 export function TicketWorkspace({ number }: { number: string }) {
   const router = useRouter();
@@ -48,20 +49,29 @@ export function TicketWorkspace({ number }: { number: string }) {
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState("");
   const locked = useRef(false);
-  const [busy, setBusy] = useState(false);
+  const hasDraft = useRef(false);
+  const [pending, setPending] = useState<WorkspaceAction | null>(null);
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  function handleUnauthorized() {
+    if (hasDraft.current) setSessionExpired(true);
+    else router.replace("/admin/login");
+  }
 
   async function runAction(
     action: () => Promise<void>,
     report: (message: string) => void,
+    kind: WorkspaceAction,
   ) {
     if (locked.current) return;
     locked.current = true;
-    setBusy(true);
+    setPending(kind);
+    setSessionExpired(false);
     try {
       await action();
     } catch (cause) {
       if (cause instanceof WorkspaceError && cause.status === 401) {
-        router.replace("/admin/login");
+        handleUnauthorized();
       } else {
         report(
           cause instanceof Error ? cause.message : "The request failed.",
@@ -69,7 +79,7 @@ export function TicketWorkspace({ number }: { number: string }) {
       }
     } finally {
       locked.current = false;
-      setBusy(false);
+      setPending(null);
     }
   }
 
@@ -97,7 +107,7 @@ export function TicketWorkspace({ number }: { number: string }) {
   const files = groupTicketAttachments(ticket?.attachments ?? []);
   const downloads = {
     audience: "admin" as const,
-    onUnauthorized: () => router.replace("/admin/login"),
+    onUnauthorized: handleUnauthorized,
   };
   const messageCount = ticket?.messages.length ?? 0;
   const requesterInitials = ticket ? initials(ticket.full_name) : "";
@@ -106,7 +116,7 @@ export function TicketWorkspace({ number }: { number: string }) {
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background">
       {/* Sticky workspace top bar */}
       <header className="sticky top-0 z-sticky shrink-0 border-b border-border bg-background/90 px-4 py-3.5 backdrop-blur-md sm:px-6 md:px-10">
-        <div className="mx-auto flex w-full max-w-[var(--layout-max)] flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2.5">
             <Link
               href="/admin/tickets"
@@ -143,11 +153,11 @@ export function TicketWorkspace({ number }: { number: string }) {
 
       {/* Scrollable workspace content */}
       <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 md:px-10">
-        <div className="mx-auto w-full max-w-[var(--layout-max)] pb-10">
+        <div>
           {error && (
             <section
               role="alert"
-              className="mx-auto mt-6 max-w-xl rounded-2xl border border-destructive/45 bg-card p-6 text-center text-card-foreground sm:p-8"
+              className="mx-auto mt-6 max-w-xl rounded-paper border border-destructive/45 bg-card p-6 text-center text-card-foreground sm:p-8"
             >
               <span
                 aria-hidden="true"
@@ -155,7 +165,7 @@ export function TicketWorkspace({ number }: { number: string }) {
               >
                 <TriangleAlert className="size-5" />
               </span>
-              <h1 className="mt-4 font-serif text-xl font-bold text-foreground">
+              <h1 className="mt-4 tracking-tight text-xl font-bold text-foreground">
                 Unable to load ticket
               </h1>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -191,7 +201,7 @@ export function TicketWorkspace({ number }: { number: string }) {
               </p>
               <div className="grid grid-cols-1 items-start gap-6 motion-safe:animate-pulse lg:grid-cols-[minmax(0,1.65fr)_minmax(19rem,0.95fr)]">
                 <div className="space-y-6">
-                  <div className="rounded-2xl border border-border bg-card p-6">
+                  <div className="rounded-paper border border-border bg-card p-6">
                     <div className="h-4 w-44 rounded bg-muted" />
                     <div className="mt-3 h-8 w-3/4 rounded bg-muted" />
                     <div className="mt-4 flex gap-4">
@@ -204,7 +214,7 @@ export function TicketWorkspace({ number }: { number: string }) {
                       <div className="h-4 w-2/3 rounded bg-muted" />
                     </div>
                   </div>
-                  <div className="rounded-2xl border border-border bg-card p-6">
+                  <div className="rounded-paper border border-border bg-card p-6">
                     <div className="h-5 w-36 rounded bg-muted" />
                     <div className="mt-5 space-y-3">
                       <div className="h-24 rounded-xl border border-border bg-background/60" />
@@ -213,7 +223,7 @@ export function TicketWorkspace({ number }: { number: string }) {
                   </div>
                 </div>
                 <div className="space-y-6">
-                  <div className="rounded-2xl border border-border bg-card p-5">
+                  <div className="rounded-paper border border-border bg-card p-5">
                     <div className="h-5 w-32 rounded bg-muted" />
                     <div className="mt-5 space-y-4">
                       <div className="h-11 rounded-control bg-muted" />
@@ -221,7 +231,7 @@ export function TicketWorkspace({ number }: { number: string }) {
                       <div className="h-11 rounded-control bg-muted" />
                     </div>
                   </div>
-                  <div className="rounded-2xl border border-border bg-card p-5">
+                  <div className="rounded-paper border border-border bg-card p-5">
                     <div className="h-5 w-36 rounded bg-muted" />
                     <div className="mt-4 h-16 rounded-xl bg-muted/70" />
                     <div className="mt-4 space-y-3">
@@ -241,7 +251,7 @@ export function TicketWorkspace({ number }: { number: string }) {
                 {/* Ticket header & original request */}
                 <article
                   aria-labelledby="workspace-ticket-heading"
-                  className="rounded-2xl border border-border bg-card text-card-foreground"
+                  className="rounded-paper border border-border bg-card text-card-foreground"
                 >
                   <header className="border-b border-border p-5 sm:p-6">
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
@@ -256,7 +266,7 @@ export function TicketWorkspace({ number }: { number: string }) {
 
                     <h1
                       id="workspace-ticket-heading"
-                      className="mt-2 break-words font-serif text-2xl font-bold leading-tight text-foreground sm:text-[1.75rem]"
+                      className="mt-2 break-words tracking-tight text-2xl font-bold leading-tight text-foreground sm:text-[1.75rem]"
                     >
                       {ticket.subject}
                     </h1>
@@ -376,7 +386,7 @@ export function TicketWorkspace({ number }: { number: string }) {
                 {/* Conversation thread */}
                 <section
                   aria-labelledby="workspace-conversation-heading"
-                  className="rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6"
+                  className="rounded-paper border border-border bg-card p-5 text-card-foreground sm:p-6"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
                     <div className="flex items-center gap-3">
@@ -389,7 +399,7 @@ export function TicketWorkspace({ number }: { number: string }) {
                       <div>
                         <h2
                           id="workspace-conversation-heading"
-                          className="font-serif text-lg font-bold leading-tight text-foreground"
+                          className="tracking-tight text-lg font-bold leading-tight text-foreground"
                         >
                           Conversation
                         </h2>
@@ -417,8 +427,9 @@ export function TicketWorkspace({ number }: { number: string }) {
                         No replies yet
                       </p>
                       <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
-                        Send a reply below to follow up with the requester or
-                        request more details.
+                        {ticket.status === "closed"
+                          ? "Reopen this ticket to start the conversation."
+                          : "Reply below to ask the client for more details."}
                       </p>
                     </div>
                   ) : (
@@ -505,7 +516,9 @@ export function TicketWorkspace({ number }: { number: string }) {
 
                 {/* Reply composer */}
                 <ReplyComposer
-                  busy={busy}
+                  pending={pending}
+                  sessionExpired={sessionExpired}
+                  onDraftChange={(present) => { hasDraft.current = present; }}
                   closed={ticket.status === "closed"}
                   runAction={runAction}
                   send={(body, file) => sendReply(number, body, file)}
@@ -520,20 +533,20 @@ export function TicketWorkspace({ number }: { number: string }) {
               >
                 <TriageControls
                   ticket={ticket}
-                  busy={busy}
+                  pending={pending}
                   save={(patch, report) =>
                     runAction(async () => {
                       const updated = await updateTicket(number, patch);
                       setTicket(
                         (current) => current && { ...current, ...updated },
                       );
-                    }, report)
+                    }, report, "triage")
                   }
                 />
 
                 <section
                   aria-labelledby="workspace-details-heading"
-                  className="rounded-2xl border border-border bg-card p-5 text-card-foreground"
+                  className="rounded-paper border border-border bg-card p-5 text-card-foreground"
                 >
                   <div className="flex items-center gap-2.5 border-b border-border pb-4">
                     <span
@@ -544,7 +557,7 @@ export function TicketWorkspace({ number }: { number: string }) {
                     </span>
                     <h2
                       id="workspace-details-heading"
-                      className="font-serif text-base font-bold leading-tight text-foreground"
+                      className="tracking-tight text-base font-bold leading-tight text-foreground"
                     >
                       Requester & details
                     </h2>

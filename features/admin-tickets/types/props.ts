@@ -14,13 +14,6 @@ export type PriorityBadgeProps = {
   className?: string;
 };
 
-export type BulkActionsBarProps = {
-  count: number;
-  onUpdateStatus: () => void;
-  onAssign: () => void;
-  onDelete: () => void;
-};
-
 export type TicketFiltersBarProps = {
   filters: FilterState;
   onChange: (next: Partial<FilterState>) => void;
@@ -36,8 +29,6 @@ export type TicketPaginationProps = {
 
 export type TicketRowProps = {
   ticket: Ticket;
-  isSelected: boolean;
-  onSelectChange: (checked: boolean) => void;
 };
 
 export type TicketTableProps = {

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Fraunces, Nunito } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
-import { Footer } from "@/features/shared/index";
 
 // Brand Sans-Serif Font
 const nunito = Nunito({

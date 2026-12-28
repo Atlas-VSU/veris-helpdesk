@@ -1,46 +1,52 @@
 import Link from "next/link";
+import styles from "./PublicMotion.module.css";
 
 export function Footer() {
   return (
-    <footer className="mt-auto border-t border-border bg-card">
-      <div className="mx-auto flex w-full max-w-[80rem] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-6 sm:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-12">
+    <footer className="mt-auto border-t border-border bg-background pt-10 pb-6">
+      <div className="mx-auto grid w-[92%] max-w-6xl gap-x-6 gap-y-7 sm:grid-cols-[1fr_auto]">
         <Link
           href="/"
           aria-label="VERIS Helpdesk home"
-          className="w-fit font-serif text-base font-medium tracking-tight text-muted-foreground transition-colors duration-fast hover:text-primary lg:justify-self-start"
+          className={`${styles.footerBrand} w-fit font-serif text-2xl tracking-tight text-primary underline-offset-4 hover:underline`}
         >
           VERIS Helpdesk
         </Link>
 
         <nav
           aria-label="Footer navigation"
-          className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground lg:justify-self-center"
+          className={`${styles.footerNav} flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-foreground`}
         >
           <Link
             href="/privacy"
-            className="transition-colors duration-fast hover:text-primary"
+            className="underline-offset-4 hover:underline"
           >
             Privacy &amp; Policy
           </Link>
 
           <Link
             href="/faq"
-            className="transition-colors duration-fast hover:text-primary"
+            className="underline-offset-4 hover:underline"
           >
             FAQ
           </Link>
 
           <Link
             href="/admin/login"
-            className="transition-colors duration-fast hover:text-primary"
+            className="underline-offset-4 hover:underline"
           >
             Admin Portal
           </Link>
         </nav>
 
-        <p className="text-center text-xs text-muted-foreground sm:text-right lg:justify-self-end">
-          {"\u00A9"} {new Date().getFullYear()} VERIS Systems. All rights reserved.
-        </p>
+        <div className={`${styles.footerLower} flex flex-col items-center justify-between gap-3 border-t border-border pt-5 text-center sm:col-span-2 sm:flex-row-reverse`}>
+          <a href="#" className="text-sm underline-offset-4 hover:underline">
+            Back to top &uarr;
+          </a>
+          <p className="text-xs">
+            &copy; {new Date().getFullYear()} VERIS Systems. All rights reserved.
+          </p>
+        </div>
       </div>
     </footer>
   );

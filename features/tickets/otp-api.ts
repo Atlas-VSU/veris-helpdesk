@@ -1,16 +1,4 @@
-export type OtpErrorCode =
-  | "OTP_WRONG"
-  | "OTP_EXPIRED"
-  | "OTP_LOCKED"
-  | "OTP_RESEND_WAIT";
-
-export type OtpApiPayload = {
-  message?: unknown;
-  email?: unknown;
-  error?: unknown;
-  code?: unknown;
-  retryAfterSeconds?: unknown;
-};
+import type { OtpApiPayload, OtpErrorCode } from "@/features/tickets/entities/verification-types";
 
 export function isOtpApiPayload(value: unknown): value is OtpApiPayload {
   return Boolean(value) && typeof value === "object";
@@ -32,7 +20,7 @@ export function getOtpErrorCode(payload: unknown): OtpErrorCode | null {
     : null;
 }
 
-export function getRetryAfterSeconds(payload: unknown) {
+function getRetryAfterSeconds(payload: unknown) {
   if (
     !isOtpApiPayload(payload) ||
     typeof payload.retryAfterSeconds !== "number" ||
@@ -42,4 +30,25 @@ export function getRetryAfterSeconds(payload: unknown) {
   }
 
   return Math.max(0, Math.ceil(payload.retryAfterSeconds));
+}
+
+export async function requestCode(email: string) {
+  const response = await fetch("/api/otp/request", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  const payload: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const retryAfterSeconds = getOtpErrorCode(payload) === "OTP_RESEND_WAIT"
+      ? getRetryAfterSeconds(payload)
+      : null;
+    return { ok: false, status: response.status, payload, retryAfterSeconds } as const;
+  }
+
+  if (!isOtpApiPayload(payload) || typeof payload.message !== "string") {
+    throw new Error("Unexpected OTP request response");
+  }
+  return { ok: true, message: payload.message } as const;
 }

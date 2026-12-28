@@ -1,14 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  getOtpErrorCode,
-  getOtpErrorMessage,
-  getRetryAfterSeconds,
-  isOtpApiPayload,
-} from "@/features/tickets/otp-api";
-
-const OTP_RESEND_SECONDS = 60;
+import { getOtpErrorMessage, requestCode } from "@/features/tickets/otp-api";
+import { OTP_RESEND_SECONDS } from "@/features/tickets/entities/verification-constants";
 
 function getResendError(status: number, payload: unknown) {
   if (status === 400) {
@@ -76,17 +70,10 @@ export function useEmailVerification(email: string | null) {
     setResendMessage(null);
 
     try {
-      const response = await fetch("/api/otp/request", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      const payload: unknown = await response.json().catch(() => null);
-
+      const response = await requestCode(email);
       if (!response.ok) {
-        const retryAfterSeconds = getRetryAfterSeconds(payload);
-
-        if (getOtpErrorCode(payload) === "OTP_RESEND_WAIT" && retryAfterSeconds !== null) {
+        const { retryAfterSeconds, status, payload } = response;
+        if (retryAfterSeconds !== null) {
           startResendCountdown(retryAfterSeconds);
           setResendError(
             `Please wait ${retryAfterSeconds} seconds before requesting another code.`,
@@ -94,16 +81,12 @@ export function useEmailVerification(email: string | null) {
           return false;
         }
 
-        setResendError(getResendError(response.status, payload));
+        setResendError(getResendError(status, payload));
         return false;
       }
 
-      if (!isOtpApiPayload(payload) || typeof payload.message !== "string") {
-        throw new Error("Unexpected OTP request response");
-      }
-
       startResendCountdown();
-      setResendMessage(payload.message);
+      setResendMessage(response.message);
       return true;
     } catch {
       setResendError(

@@ -34,7 +34,7 @@ export function TicketPagination({
   }
 
   return (
-    <div className="flex flex-col items-center justify-between gap-3 pt-4 sm:flex-row">
+    <div className="flex flex-col items-center justify-between gap-3 pt-4 lg:flex-row">
       {/* Summary */}
       <p className="text-sm text-muted-foreground">
         Showing{" "}
@@ -47,7 +47,7 @@ export function TicketPagination({
       </p>
 
       {/* Shadcn Pagination Controls */}
-      <Pagination className="w-auto mx-0">
+      <Pagination className="w-auto mx-0 max-md:[&_a]:min-h-11 max-md:[&_a]:min-w-11">
         <PaginationContent>
           <PaginationItem>
             <PaginationPrevious
@@ -63,11 +63,11 @@ export function TicketPagination({
 
           {pageNumbers.map((p, i) =>
             p === "…" ? (
-              <PaginationItem key={`ellipsis-${i}`}>
+              <PaginationItem key={`ellipsis-${i}`} className="max-md:hidden">
                 <PaginationEllipsis />
               </PaginationItem>
             ) : (
-              <PaginationItem key={p}>
+              <PaginationItem key={p} className={Math.abs(page - p) > 1 ? "max-md:hidden" : undefined}>
                 <PaginationLink
                   href="#"
                   onClick={(e) => {

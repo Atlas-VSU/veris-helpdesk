@@ -1,0 +1,124 @@
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: clamp(480px, 40vw, 660px);
+  padding-block: 64px;
+  max-width: 1900px;
+  margin-inline: auto;
+}
+
+.copy {
+  width: min(43vw, 644px);
+}
+
+.copy h1 {
+  font-size: clamp(2.5rem, 5.2vw, 5rem);
+  line-height: 1.02;
+  font-weight: 600;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+  margin-top: 28px;
+  font-weight: 600;
+}
+
+@media (max-width: 840px) {
+  .copy { width: 55vw; }
+}
+
+@media (max-width: 680px) {
+  .stage { padding: 124px 0 112px; }
+  .copy { width: 88%; text-align: center; }
+  .copy h1 { font-size: clamp(1.75rem, 9.6vw, 3.5rem); }
+  .actions { justify-content: center; gap: 16px; }
+}
+
+.benefits {width:min(92%,72rem); margin:clamp(72px,8vw,128px) auto; display:grid; grid-template-columns: 1fr 1fr; gap:40px 32px}
+.benefit {position:relative;display:flex;gap:24px;align-items:center;border-radius:24px}
+.benefit h2 {line-height:1.16}
+.benefitTitle {
+  cursor:pointer;
+  color:inherit;
+  text-align:left;
+  border:0;
+  background:transparent;
+  padding:0;
+}
+.benefitTitle::after {content:"";position:absolute;inset:0;border-radius:24px}
+.benefitTitle:focus-visible {outline:none}
+.benefitTitle:focus-visible::after {outline:3px solid var(--green);outline-offset:4px}
+.art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36%;
+  flex-shrink: 0;
+  aspect-ratio: 1;
+  border-radius: 24px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--primary) 13%, var(--background));
+  color: var(--primary);
+}
+.benefit:nth-child(2) .art, .benefit:nth-child(3) .art {
+  background: color-mix(in srgb, var(--secondary) 20%, var(--background));
+  color: var(--secondary);
+}
+.art::before, .art::after {
+  content: "";
+  position: absolute;
+  width: 84%;
+  height: 60%;
+  border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+  background: currentColor;
+  rotate: -12deg;
+}
+.art::after {
+  width: 18px;
+  height: 23px;
+  left: 80%; top: 80%;
+  rotate: 25deg;
+}
+.art div { position: relative; width: 66%; }
+.art > div > svg { width:70%;height:auto;color: var(--foreground);fill:var(--background);rotate:-10deg; }
+.art > div > svg + svg { width:52%;position:absolute;bottom:-10px;right:0;rotate:12deg;fill:var(--accent); }
+.art[data-scene="track"] > div > svg:first-child path {transform-box:view-box;transform-origin:center}
+
+@media (max-width: 1050px) {
+  .benefit { display: block; }
+  .art { width: 100%; aspect-ratio: 2.25; margin-bottom: 20px; }
+  .art div { width: 30%; }
+  .art::before { width: 52%; height: 76%; }
+  .art::after { left: 72%; }
+}
+
+@media (max-width: 680px) {
+  .benefits { width: 88%; grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stage { animation: arrive .48s ease-out both; }
+  .benefit.entered .art div { animation: arrive .48s ease-out backwards; }
+  .entered .art > div > svg + svg { animation: stamp .48s ease-out backwards; }
+  .art div { transition: transform .2s ease-out; }
+  .benefit:hover .art div { transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .benefit .art[data-active] { background: color-mix(in srgb, currentColor 30%, var(--background)); }
+}
+
+@keyframes arrive {
+  from { opacity: .5; transform: translateY(8px); }
+}
+
+@keyframes stamp {
+  from { transform: translateY(-32px); }
+  70% { transform: translateY(4px); }
+}

@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { useSyncExternalStore } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -38,7 +37,6 @@ export function AdminLoginForm() {
       onSubmit={handleSubmit}
       aria-label="Admin sign in"
       aria-busy={isSubmitting}
-      className="rounded-3xl border border-border bg-card p-6 text-card-foreground shadow-soft sm:p-8"
     >
       {error && (
         <div
@@ -66,7 +64,7 @@ export function AdminLoginForm() {
             onChange={(event) => setEmail(event.target.value)}
             disabled={isSubmitting}
             aria-invalid={error ? true : undefined}
-            className="min-h-11 bg-card"
+            className="min-h-12 bg-background"
             required
           />
         </div>
@@ -86,7 +84,7 @@ export function AdminLoginForm() {
             onChange={(event) => setPassword(event.target.value)}
             disabled={isSubmitting}
             aria-invalid={error ? true : undefined}
-            className="min-h-11 bg-card"
+            className="min-h-12 bg-background"
             required
           />
         </div>
@@ -95,7 +93,7 @@ export function AdminLoginForm() {
       <Button
         type="submit"
         disabled={isButtonDisabled}
-        className="mt-6 min-h-11 w-full bg-primary font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+        className="mt-7 min-h-12 w-full font-bold"
       >
         {isSubmitting ? (
           <>

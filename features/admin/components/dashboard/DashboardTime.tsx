@@ -27,6 +27,7 @@ function subscribeClock(listener: () => void) {
     if (clockListeners.size === 0 && clockInterval !== null) {
       clearInterval(clockInterval);
       clockInterval = null;
+      cachedNow = 0;
     }
   };
 }

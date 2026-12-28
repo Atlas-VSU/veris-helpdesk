@@ -1,0 +1,9 @@
+.spark {
+  position: absolute;
+  width: clamp(18px, 3vw, 30px);
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  pointer-events: none;
+  opacity: 0;
+}
