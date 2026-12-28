@@ -25,7 +25,7 @@ export function TicketRowActions({ ticketNumber }: { ticketNumber: string }) {
     <Menu.Root>
       <Menu.Trigger
         aria-label={`Actions for ticket ${ticketNumber}`}
-        className="inline-flex size-11 lg:size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-popup-open:bg-muted data-popup-open:text-foreground"
+        className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-popup-open:bg-muted data-popup-open:text-foreground"
       >
         <MoreVertical aria-hidden="true" className="size-4" />
       </Menu.Trigger>

@@ -14,9 +14,9 @@ import type { TicketTableProps } from "../types/props";
 
 export function TicketTable({ tickets }: TicketTableProps) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-card">
-      <Table className="max-lg:block">
-        <TableHeader className="max-lg:sr-only">
+    <div className="@container overflow-hidden rounded-2xl border border-border bg-card">
+      <Table className="@max-4xl:block">
+        <TableHeader className="@max-4xl:sr-only">
           <TableRow className="bg-muted/60 hover:bg-muted/60 border-b border-border">
             <TableHead className="px-3 text-xs font-semibold text-muted-foreground">
               ID
@@ -33,18 +33,18 @@ export function TicketTable({ tickets }: TicketTableProps) {
             <TableHead className="px-3 text-xs font-semibold text-muted-foreground">
               Priority
             </TableHead>
-            <TableHead className="hidden px-3 text-xs font-semibold text-muted-foreground lg:table-cell">
+            <TableHead className="hidden px-3 text-xs font-semibold text-muted-foreground @4xl:table-cell">
               Service
             </TableHead>
             <TableHead className="pr-6 text-right text-xs font-semibold text-muted-foreground">
               Updated
             </TableHead>
-            <TableHead className="w-12 pr-4">
+            <TableHead className="hidden w-12 pr-4 @4xl:table-cell">
               <span className="sr-only">Actions</span>
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody className="max-lg:block">
+        <TableBody className="@max-4xl:block">
           {tickets.length === 0 ? (
             <TableRow>
               <td
