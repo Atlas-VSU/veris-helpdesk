@@ -1,6 +1,7 @@
 "use client";
 
 import { CardArtwork } from "@/features/shared";
+import { useHydrated } from "@/features/shared/hooks/useHydrated";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,10 +9,12 @@ import { useRequestCode } from "@/features/tickets/hooks/use-request-code";
 import type { EmailVerificationFormProps } from "@/features/tickets/entities/verification-types";
 
 export function EmailVerificationForm({ onCodeRequested }: EmailVerificationFormProps) {
+  const isHydrated = useHydrated();
   const { email, emailRef, error, isSubmitting, changeEmail, handleSubmit } = useRequestCode(onCodeRequested);
 
   return (
     <form
+      method="post"
       noValidate
       onSubmit={handleSubmit}
       aria-label="Email verification"
@@ -54,7 +57,7 @@ export function EmailVerificationForm({ onCodeRequested }: EmailVerificationForm
 
       <Button
         type="submit"
-        disabled={isSubmitting}
+        disabled={!isHydrated || isSubmitting}
         className="mt-6 min-h-12 w-full whitespace-normal px-4 py-3"
       >
         {isSubmitting ? "Sending code…" : "Send verification code"}

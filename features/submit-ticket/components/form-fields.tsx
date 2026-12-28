@@ -223,6 +223,11 @@ export function FileUploadField({
         type="file"
       />
       {error && <p className="text-xs font-medium text-destructive" id="attachment-error" role="alert">{error}</p>}
+      {fileSize !== null && (
+        <p className="text-xs text-muted-foreground">
+          Drafts exclude attachments. Reattach your file if you leave or refresh this page.
+        </p>
+      )}
     </div>
   );
 }

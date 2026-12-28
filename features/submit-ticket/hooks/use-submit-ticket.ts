@@ -150,8 +150,14 @@ export function useSubmitTicket() {
 
   function handleDropFile(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
-    const file = event.dataTransfer.files.item(0);
-    if (file && !submissionPending.current) void handleFileChange(file);
+    if (submissionPending.current) return;
+
+    const files = event.dataTransfer.files;
+    if (files.length > 1) {
+      setErrors((current) => ({ ...current, attachment: "Choose one file at a time. No files were added." }));
+      return;
+    }
+    if (files.length === 1) void handleFileChange(files[0]);
   }
 
   function handleClearFile() {

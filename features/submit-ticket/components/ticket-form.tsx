@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useHydrated } from "@/features/shared/hooks/useHydrated";
 import {
   Select,
   SelectContent,
@@ -43,11 +44,13 @@ export function TicketForm({
   onCancel,
   onSubmit,
 }: TicketFormProps) {
+  const isHydrated = useHydrated();
   const errorMessage = (field: keyof typeof errors) => errors[field];
   const subjectCount = formData.subject.length;
 
   return (
     <form
+      method="post"
       className="text-foreground"
       aria-busy={isSubmitting}
       noValidate
@@ -409,7 +412,7 @@ export function TicketForm({
             </Button>
             <Button
               className="min-h-11 bg-primary px-6 font-semibold text-primary-foreground hover:bg-foreground focus-visible:ring-ring"
-              disabled={isSubmitting || isValidatingAttachment}
+              disabled={!isHydrated || isSubmitting || isValidatingAttachment}
               type="submit"
             >
               {isSubmitting ? (
