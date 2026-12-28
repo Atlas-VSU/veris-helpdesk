@@ -57,13 +57,10 @@ export function usePagination({
     const handlePageChange = useCallback(
         (newPage: number) => {
             const clampedPage = Math.max(1, Math.min(newPage, totalPages));
-            setInternalPage(clampedPage);
+            if (controlledPage === undefined) setInternalPage(clampedPage);
             onPageChange?.(clampedPage);
-            if (typeof window !== "undefined") {
-                window.scrollTo({ top: 0, behavior: "smooth" });
-            }
         },
-        [totalPages, onPageChange]
+        [controlledPage, totalPages, onPageChange]
     );
 
     const resetPage = useCallback(() => {

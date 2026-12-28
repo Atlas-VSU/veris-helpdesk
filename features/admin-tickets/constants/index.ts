@@ -45,9 +45,6 @@ export const PRIORITY_OPTIONS: { value: TicketPriority; label: string }[] = [
 export const SERVICE_FILTER_OPTIONS: { value: TicketService; label: string }[] =
     SERVICE_OPTIONS.map((service) => ({ value: service, label: service }));
 
-/** Special value representing "all" in select dropdowns */
-export const ALL_VALUE = "_all" as const;
-
 /** Check if any filters are active */
 export const hasActiveFilters = (filters: FilterState) =>
     filters.q !== "" || filters.status !== "" || filters.priority !== "" || filters.service !== "";

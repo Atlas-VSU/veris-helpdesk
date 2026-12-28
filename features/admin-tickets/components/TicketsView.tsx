@@ -5,7 +5,7 @@
 
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { AlertCircle, Inbox, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TicketFiltersBar } from "./TicketFiltersBar";
@@ -18,18 +18,21 @@ import { DEFAULT_FILTERS, PAGE_SIZE, hasActiveFilters } from "../constants";
 import type { FilterState } from "../constants";
 
 export function TicketsView() {
+  const listRef = useRef<HTMLElement>(null);
+  const lastSearch = useRef("");
   const { tickets, total, isLoading, error, fetchTickets } = useTickets({
     pageSize: PAGE_SIZE,
   });
   const { filters, handleFilterChange, handleClear: handleClearFilters } =
     useFilters(DEFAULT_FILTERS);
-  const { page, handlePageChange, resetPage } = usePagination({
+  const { page, totalPages, setPage, handlePageChange, resetPage } = usePagination({
     initialPage: 1,
     pageSize: PAGE_SIZE,
     total,
   });
 
   const loadCurrentTickets = useCallback(() => {
+    lastSearch.current = filters.q;
     void fetchTickets({
       q: filters.q.trim() || undefined,
       status: filters.status || undefined,
@@ -51,25 +54,39 @@ export function TicketsView() {
   };
 
   useEffect(() => {
+    if (filters.q && filters.q !== lastSearch.current) {
+      const timer = window.setTimeout(loadCurrentTickets, 300);
+      return () => window.clearTimeout(timer);
+    }
     loadCurrentTickets();
-  }, [loadCurrentTickets]);
+  }, [filters.q, loadCurrentTickets]);
 
-  const showInitialLoading = isLoading && tickets.length === 0;
+  useEffect(() => {
+    const list = listRef.current;
+    list?.scrollTo(0, 0);
+    list?.parentElement?.scrollTo(0, 0);
+  }, [page]);
+
+  useEffect(() => {
+    if (!isLoading && total > 0 && page > totalPages) setPage(totalPages);
+  }, [isLoading, total, page, totalPages, setPage]);
+
+  const showInitialLoading = (isLoading || total > 0) && tickets.length === 0;
   const showErrorState = !isLoading && Boolean(error);
-  const showEmptyState = !isLoading && !error && tickets.length === 0;
+  const showEmptyState = !isLoading && !error && total === 0;
   const filtersApplied = hasActiveFilters(filters);
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex h-full flex-col overflow-hidden [@media(max-height:640px)]:overflow-y-auto">
       {/* ── Header ── */}
-      <header className="sticky top-0 z-sticky flex-none border-b border-border bg-background/80 backdrop-blur-md px-6 md:px-12 py-5">
+      <header className="flex-none border-b border-border bg-background/80 backdrop-blur-md px-4 py-4 sm:px-6 md:px-10 lg:py-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-semibold leading-tight tracking-[-0.04em] text-foreground sm:text-3xl">
-              <span className="text-primary">Tickets</span> Management
+              Support <span className="text-primary">tickets</span>
             </h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              View, filter, and manage all support requests.
+            <p className="mt-0.5 hidden text-sm text-muted-foreground md:block">
+              Open a ticket to reply or update its status.
             </p>
           </div>
         </div>
@@ -86,8 +103,9 @@ export function TicketsView() {
 
       {/* ── Content ── */}
       <main
+        ref={listRef}
         id="tickets-list"
-        className="flex-1 overflow-y-auto px-6 md:px-12 py-6"
+        className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 md:px-10 [@media(max-height:640px)]:flex-none"
         aria-busy={isLoading}
         aria-label="Ticket list"
       >
@@ -138,8 +156,8 @@ export function TicketsView() {
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {filtersApplied
-                ? "Try adjusting your search or filter criteria."
-                : "There are no support tickets to display yet."}
+                ? "Try a different ticket ID or subject, or clear the filters."
+                : "New requests will appear here."}
             </p>
             {filtersApplied && (
               <Button
@@ -167,7 +185,7 @@ export function TicketsView() {
               <TicketTable tickets={tickets} />
             </div>
 
-            <div className="mt-6 pb-8">
+            <div className="mt-6">
               <TicketPagination
                 page={page}
                 pageSize={PAGE_SIZE}
