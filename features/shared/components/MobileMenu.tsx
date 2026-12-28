@@ -28,7 +28,10 @@ export function MobileMenu({ admin, brand, links, footer }: MobileMenuProps) {
       >
         <Menu aria-hidden="true" className="size-5" />
       </DrawerTrigger>
-      <DrawerContent className="max-h-[90dvh] bg-card px-6 pt-4 pb-[max(2rem,env(safe-area-inset-bottom))] data-[swipe-direction=down]:rounded-t-3xl [&>[data-slot=drawer-content]]:overflow-y-auto [&>[data-slot=drawer-content]]:rounded-none">
+      <DrawerContent
+        overlayClassName="duration-[220ms] supports-backdrop-filter:backdrop-blur-none motion-reduce:duration-0"
+        className="max-h-[90dvh] bg-card px-6 pt-4 pb-[max(2rem,env(safe-area-inset-bottom))] transition-transform duration-[240ms] motion-reduce:duration-0 data-[swipe-direction=down]:rounded-t-3xl [&>[data-slot=drawer-content]]:overflow-y-auto [&>[data-slot=drawer-content]]:rounded-none"
+      >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]">
           <svg viewBox="0 0 100 100" className="absolute -right-8 -top-6 w-36 fill-[var(--sage)] opacity-[0.12]">
             <path d={cutoutPaths.flower} fillRule="evenodd" />
