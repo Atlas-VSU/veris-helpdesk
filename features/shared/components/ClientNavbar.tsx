@@ -15,7 +15,7 @@ export function ClientNavbar() {
         styles.navbar,
         "sticky top-0 z-sticky border-b motion-safe:transition-colors",
         scrolled
-          ? "border-border/60 bg-background/90 backdrop-blur-xl supports-backdrop-filter:bg-background/75"
+          ? "border-border/60 bg-background/90 backdrop-blur-md supports-backdrop-filter:bg-background/85 lg:backdrop-blur-xl lg:supports-backdrop-filter:bg-background/75"
           : "border-transparent bg-background",
       )}
     >

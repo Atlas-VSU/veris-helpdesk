@@ -144,24 +144,6 @@ function SidebarBackdrop() {
   );
 }
 
-function SidebarCluster() {
-  return (
-    <div aria-hidden="true" className="pointer-events-none hidden h-[98px] shrink-0 justify-center px-3 pb-5 [@media(min-height:620px)]:flex">
-      <svg viewBox="0 0 144 78" className="h-full w-full max-w-36">
-        <g>
-          <path d={cutoutPaths.flower} fill="var(--sage)" transform="translate(12 11) scale(.49) rotate(-12 50 50)" />
-        </g>
-        <g>
-          <path d={cutoutPaths.ticket} fill="var(--gold)" fillRule="evenodd" transform="translate(57 23) scale(.55) rotate(14 50 50)" />
-        </g>
-        <g>
-          <path d={cutoutPaths.star} fill="var(--red)" transform="translate(105 5) scale(.28) rotate(-12 50 50)" />
-        </g>
-      </svg>
-    </div>
-  );
-}
-
 export function AdminSidebar() {
   const pathname = usePathname();
   const navigationId = useId();
@@ -214,8 +196,6 @@ export function AdminSidebar() {
           <SidebarLink key={item.href} item={item} active={item.match(pathname)} collapsed={collapsed} />
         ))}
       </nav>
-
-      <SidebarCluster />
 
       <div className="relative shrink-0 space-y-1 border-t border-border px-4 py-3">
         <SidebarLink item={settingsItem} active={settingsItem.match(pathname)} collapsed={collapsed} />
