@@ -19,6 +19,6 @@ export const features: FeatureCardProps[] = [
   {
     scene: "reply",
     title: "Reply to the team",
-    description: "Open the ticket to read our replies and add details or a screenshot.",
+    description: "Open the ticket to read our replies and send more details.",
   },
 ];

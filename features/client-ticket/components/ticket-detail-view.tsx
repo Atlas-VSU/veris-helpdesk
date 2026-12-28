@@ -114,7 +114,7 @@ export function TicketDetailView({ ticket, onReplySent }: TicketDetailViewProps)
                   Requester
                 </h2>
               </div>
-              <p className="mt-4 break-words font-semibold">{ticket.full_name}</p>
+              <p className="mt-4 font-semibold [overflow-wrap:anywhere]">{ticket.full_name}</p>
               <p className="mt-1 break-all text-sm text-muted-foreground">{ticket.email}</p>
             </section>
 
