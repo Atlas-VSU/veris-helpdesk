@@ -34,5 +34,8 @@ export async function sendReply(number: string, body: string, file: File | null)
   const form = new FormData();
   form.set("body", body);
   if (file) form.set("attachment", file);
-  await request(number, { method: "POST", body: form }, "/messages");
+  const response = await request(number, { method: "POST", body: form }, "/messages");
+  if (response.status !== 201) {
+    throw new Error("We couldn't confirm whether your reply was saved.");
+  }
 }

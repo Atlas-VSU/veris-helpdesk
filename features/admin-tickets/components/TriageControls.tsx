@@ -15,6 +15,7 @@ import { SERVICE_OPTIONS } from "@/features/tickets/service-options";
 import { cn } from "@/lib/utils";
 import { PRIORITY_CONFIG, STATUS_CONFIG } from "../constants/badges";
 import type { Triage } from "../services/workspace";
+import type { WorkspaceAction } from "../types";
 
 const QUICK_ACTIONS = [
   {
@@ -52,11 +53,11 @@ const SELECT_CLASS =
 
 export function TriageControls({
   ticket,
-  busy,
+  pending,
   save,
 }: {
   ticket: Triage;
-  busy: boolean;
+  pending: WorkspaceAction | null;
   save: (patch: Partial<Triage>, report: (message: string) => void) => Promise<void>;
 }) {
   const [error, setError] = useState("");
@@ -96,7 +97,7 @@ export function TriageControls({
           </div>
         </div>
 
-        {busy && (
+        {pending === "triage" && (
           <span
             role="status"
             className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground"
@@ -110,7 +111,7 @@ export function TriageControls({
         )}
       </div>
 
-      <fieldset disabled={busy} className="mt-4 space-y-4">
+      <fieldset disabled={!!pending} className="mt-4 space-y-4">
         <legend className="sr-only">Ticket triage</legend>
 
         <div className="space-y-3.5">

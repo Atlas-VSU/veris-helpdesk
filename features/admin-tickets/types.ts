@@ -6,6 +6,7 @@ import type { TicketStatus, TicketPriority, Ticket } from "@/types/database";
 import type { SERVICE_OPTIONS } from "@/features/tickets/service-options";
 
 export type { Ticket, TicketStatus, TicketPriority };
+export type WorkspaceAction = "send" | "refresh" | "triage";
 export type TicketService = (typeof SERVICE_OPTIONS)[number];
 
 /** Query params accepted by GET /api/admin/tickets */
