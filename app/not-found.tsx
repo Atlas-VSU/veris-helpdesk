@@ -9,7 +9,7 @@ export default function NotFoundPage() {
     <div className={`relative isolate flex flex-1 flex-col overflow-clip ${styles.routeContent}`}>
       <LandingBackdrop />
       <ErrorPaper
-        title="Page not found"
+        title={<>Page <span>not found</span></>}
         message="The page you requested does not exist or may have moved."
       >
         <Link className={errorPaperActionClassName} href="/">
