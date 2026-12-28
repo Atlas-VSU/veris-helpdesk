@@ -27,9 +27,8 @@ export function useAdminNotifications() {
   >({});
   const [actionError, setActionError] = useState<string | null>(null);
   const [requestVersion, setRequestVersion] = useState(0);
-  const hasLoadedOnceRef = useRef(false);
   const mountedRef = useRef(true);
-  const notificationListRevisionRef = useRef(0);
+  const refreshChanges = useRef<Map<string, AdminNotification | null> | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -47,35 +46,22 @@ export function useAdminNotifications() {
 
   useEffect(() => {
     const controller = new AbortController();
-    let isCurrentRequest = true;
-    const requestRevision = notificationListRevisionRef.current;
-
-    if (hasLoadedOnceRef.current) {
-      setState((prev) =>
-        prev.kind === "ready"
-          ? { ...prev, isRefreshing: true }
-          : { kind: "loading" },
-      );
-    }
+    const changes = new Map<string, AdminNotification | null>();
+    refreshChanges.current = changes;
 
     fetchAdminNotifications(controller.signal)
       .then((notifications) => {
-        if (
-          !isCurrentRequest ||
-          requestRevision !== notificationListRevisionRef.current
-        ) {
-          return;
-        }
-        hasLoadedOnceRef.current = true;
-        setActionError(null);
-        setState({ kind: "ready", notifications, isRefreshing: false });
+        if (controller.signal.aborted) return;
+
+        // Keep actions completed during the refresh without dropping new arrivals.
+        const merged = notifications.flatMap((item) => {
+          const change = changes.get(item.id);
+          return change === null ? [] : change ?? item;
+        });
+        setState({ kind: "ready", notifications: merged, isRefreshing: false });
       })
       .catch((error: unknown) => {
-        if (
-          !isCurrentRequest ||
-          requestRevision !== notificationListRevisionRef.current ||
-          (error instanceof Error && error.name === "AbortError")
-        ) {
+        if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) {
           return;
         }
 
@@ -93,16 +79,21 @@ export function useAdminNotifications() {
         }
 
         setState({ kind: "error", reason: "server" });
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) refreshChanges.current = null;
       });
 
     return () => {
-      isCurrentRequest = false;
       controller.abort();
     };
   }, [requestVersion, redirectToSignIn]);
 
   const refresh = useCallback(() => {
     setActionError(null);
+    setState((prev) =>
+      prev.kind === "ready" ? { ...prev, isRefreshing: true } : { kind: "loading" },
+    );
     setRequestVersion((version) => version + 1);
   }, []);
 
@@ -119,6 +110,17 @@ export function useAdminNotifications() {
     };
   }, [refresh]);
 
+  const applyChange = useCallback((id: string, updated: AdminNotification | null) => {
+    refreshChanges.current?.set(id, updated);
+    setState((prev) => {
+      if (prev.kind !== "ready") return prev;
+      const notifications = updated
+        ? prev.notifications.map((item) => (item.id === id ? updated : item))
+        : prev.notifications.filter((item) => item.id !== id);
+      return { ...prev, notifications };
+    });
+  }, []);
+
   const markAsRead = useCallback(
     async (notificationId: string) => {
       if (pendingActions[notificationId]) return;
@@ -130,17 +132,7 @@ export function useAdminNotifications() {
         const updated = await markNotificationAsRead(notificationId);
         if (!mountedRef.current) return;
 
-        notificationListRevisionRef.current += 1;
-        setState((prev) => {
-          if (prev.kind !== "ready") return prev;
-          return {
-            ...prev,
-            isRefreshing: false,
-            notifications: prev.notifications.map((item) =>
-              item.id === updated.id ? updated : item,
-            ),
-          };
-        });
+        applyChange(notificationId, updated);
       } catch (error: unknown) {
         if (!mountedRef.current) return;
 
@@ -150,17 +142,7 @@ export function useAdminNotifications() {
             return;
           }
           if (error.kind === "not_found") {
-            notificationListRevisionRef.current += 1;
-            setState((prev) => {
-              if (prev.kind !== "ready") return prev;
-              return {
-                ...prev,
-                isRefreshing: false,
-                notifications: prev.notifications.filter(
-                  (item) => item.id !== notificationId,
-                ),
-              };
-            });
+            applyChange(notificationId, null);
             setActionError(
               "That notification was already removed from the shared inbox.",
             );
@@ -185,7 +167,7 @@ export function useAdminNotifications() {
         }
       }
     },
-    [pendingActions, redirectToSignIn],
+    [applyChange, pendingActions, redirectToSignIn],
   );
 
   const deleteNotification = useCallback(
@@ -199,17 +181,7 @@ export function useAdminNotifications() {
         await deleteNotificationById(notificationId);
         if (!mountedRef.current) return;
 
-        notificationListRevisionRef.current += 1;
-        setState((prev) => {
-          if (prev.kind !== "ready") return prev;
-          return {
-            ...prev,
-            isRefreshing: false,
-            notifications: prev.notifications.filter(
-              (item) => item.id !== notificationId,
-            ),
-          };
-        });
+        applyChange(notificationId, null);
       } catch (error: unknown) {
         if (!mountedRef.current) return;
 
@@ -219,17 +191,7 @@ export function useAdminNotifications() {
             return;
           }
           if (error.kind === "not_found") {
-            notificationListRevisionRef.current += 1;
-            setState((prev) => {
-              if (prev.kind !== "ready") return prev;
-              return {
-                ...prev,
-                isRefreshing: false,
-                notifications: prev.notifications.filter(
-                  (item) => item.id !== notificationId,
-                ),
-              };
-            });
+            applyChange(notificationId, null);
             return;
           }
           if (error.kind === "network") {
@@ -251,7 +213,7 @@ export function useAdminNotifications() {
         }
       }
     },
-    [pendingActions, redirectToSignIn],
+    [applyChange, pendingActions, redirectToSignIn],
   );
 
   const dismissActionError = useCallback(() => {

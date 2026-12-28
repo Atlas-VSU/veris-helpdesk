@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DashboardTime } from "@/features/admin/components/dashboard/DashboardTime";
+import { useInboxScroll } from "@/features/admin/hooks/use-inbox-scroll";
 import {
   useAdminNotifications,
   type NotificationPendingAction,
@@ -94,7 +95,14 @@ function NotificationRow({
   const contextTarget = notification.ticket_number ?? notification.message;
 
   return (
-    <li className="@container">
+    <li
+      className="@container shrink-0 xl:snap-start xl:data-clipped:pointer-events-none xl:data-clipped:opacity-0"
+      onFocus={(event) => {
+        const row = event.currentTarget;
+        const list = row.parentElement;
+        if (list && row.hasAttribute("data-clipped")) list.scrollTop = row.offsetTop;
+      }}
+    >
       <article
         ref={(node) => registerItemRef?.(notification.id, node)}
         tabIndex={-1}
@@ -106,7 +114,7 @@ function NotificationRow({
           }
         }}
         className={cn(
-          "rounded-xl border p-4 transition-colors duration-fast focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "rounded-xl border p-4 transition-colors duration-fast focus:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:p-3",
           notification.is_read
             ? "border-border bg-background/50"
             : "border-primary/35 bg-accent/25",
@@ -150,7 +158,7 @@ function NotificationRow({
 
         <p
           className={cn(
-            "mt-2.5 text-sm leading-relaxed",
+            "mt-2.5 break-words text-sm leading-relaxed xl:mt-2",
             notification.is_read
               ? "font-normal text-muted-foreground"
               : "font-semibold text-foreground",
@@ -159,7 +167,7 @@ function NotificationRow({
           {notification.message}
         </p>
 
-        <footer className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+        <footer className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3 xl:mt-2 xl:gap-1 xl:pt-2">
           <div>
             {ticketHref && notification.ticket_number ? (
               <Link
@@ -176,7 +184,7 @@ function NotificationRow({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 xl:gap-1 xl:[&>button]:gap-1 xl:[&>button]:px-2">
             {isConfirmingDelete ? (
               <>
                 <Button
@@ -305,11 +313,13 @@ export function NotificationsInboxView({
       : 0;
   const isRefreshing = state.kind === "ready" && state.isRefreshing;
   const isLoading = state.kind === "loading";
+  const refreshPending = isLoading || isRefreshing;
+  const listRef = useInboxScroll(state.kind === "ready" ? state.notifications : undefined);
 
   return (
     <section
       aria-labelledby="notifications-inbox-heading"
-      aria-busy={isLoading || isRefreshing}
+      aria-busy={refreshPending}
       className="rounded-2xl border border-border bg-card p-5 text-card-foreground"
     >
       <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
@@ -342,18 +352,19 @@ export function NotificationsInboxView({
           type="button"
           variant="outline"
           size="icon"
-          disabled={isLoading || isRefreshing}
-          aria-busy={isLoading || isRefreshing}
+          disabled={refreshPending}
+          focusableWhenDisabled
+          aria-busy={refreshPending}
           aria-label="Refresh notifications inbox"
           title="Refresh notifications inbox"
           onClick={onRefresh}
-          className="min-h-9 min-w-9 shrink-0 border-input bg-card text-foreground hover:bg-accent hover:text-accent-foreground"
+          className="min-h-9 min-w-9 shrink-0 border-input bg-card text-foreground hover:bg-accent hover:text-accent-foreground aria-disabled:pointer-events-none aria-disabled:opacity-50"
         >
           <RefreshCw
             aria-hidden="true"
             className={cn(
               "size-4 shrink-0",
-              (isLoading || isRefreshing) && "motion-safe:animate-spin",
+              refreshPending && "motion-safe:animate-spin",
             )}
           />
         </Button>
@@ -494,11 +505,13 @@ export function NotificationsInboxView({
       )}
 
       {state.kind === "ready" && state.notifications.length > 0 && (
+        // Anchor absolute screen-reader labels inside the list so they cannot extend the dashboard scroll range.
         <ul
+          ref={listRef}
           role="list"
           aria-label="Admin notifications"
           className={cn(
-            "mt-4 space-y-3 xl:max-h-[calc(100dvh-16rem)] xl:overflow-y-auto xl:pr-1",
+            "relative mt-4 flex flex-col gap-3 xl:max-h-[calc(100dvh-16rem)] xl:snap-y xl:snap-mandatory xl:gap-2 xl:overflow-y-auto xl:pr-1",
             isRefreshing && "opacity-70 transition-opacity duration-fast",
           )}
         >
