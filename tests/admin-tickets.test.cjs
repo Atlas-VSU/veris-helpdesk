@@ -26,7 +26,7 @@ test("admin ticket API contract and database requests", async (t) => {
 
   function setup(token = adminToken, cookieName = "admin_session") {
     const calls = [];
-    const reply = { body: [ticket], status: 200, total: 27 };
+    const reply = { body: [ticket], status: 200, total: 27, unreadNotifications: [] };
     // Use the real Supabase query builder and intercept only its network transport.
     const client = createClient("https://database.example", "test-key", {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -34,6 +34,12 @@ test("admin ticket API contract and database requests", async (t) => {
         fetch: async (url, options) => {
           const call = { url: new URL(url), method: options.method, body: options.body, headers: new Headers(options.headers) };
           calls.push(call);
+          if (call.url.pathname === "/rest/v1/notifications" && reply.status < 400) {
+            return new Response(JSON.stringify(reply.unreadNotifications), {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
           const body = typeof reply.body === "function" ? reply.body(call) : reply.body;
           return new Response(JSON.stringify(body), {
             status: reply.status,
@@ -183,7 +189,7 @@ test("admin ticket API contract and database requests", async (t) => {
     const api = setup();
     const response = await api.GET(listRequest());
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { data: [ticket], page: 1, pageSize: 10, total: 27 });
+    assert.deepEqual(await response.json(), { data: [{ ...ticket, has_unread: false }], page: 1, pageSize: 10, total: 27 });
     const call = api.calls[0];
     assert.equal(call.method, "GET");
     assert.equal(call.url.pathname, "/rest/v1/tickets");
@@ -196,13 +202,41 @@ test("admin ticket API contract and database requests", async (t) => {
   await t.test("filters combine with search and pagination; maximum page size is accepted", async () => {
     const api = setup();
     const response = await api.GET(listRequest("status=open&priority=high&q=connection&page=2&pageSize=50"));
-    assert.deepEqual(await response.json(), { data: [ticket], page: 2, pageSize: 50, total: 27 });
+    assert.deepEqual(await response.json(), { data: [{ ...ticket, has_unread: false }], page: 2, pageSize: 50, total: 27 });
     const params = api.calls[0].url.searchParams;
     assert.equal(params.get("status"), "eq.open");
     assert.equal(params.get("priority"), "eq.high");
     assert.equal(params.get("or"), '(subject.imatch."connection",ticket_number.imatch."connection")');
     assert.equal(params.get("offset"), "50");
     assert.equal(params.get("limit"), "50");
+  });
+
+  await t.test("list marks tickets with unread notifications using has_unread", async () => {
+    const secondTicket = {
+      ...ticket,
+      id: "00000000-0000-0000-0000-000000000002",
+      ticket_number: "TCK-2026-00002",
+    };
+    const api = setup();
+    api.reply.body = [ticket, secondTicket];
+    api.reply.total = 2;
+    api.reply.unreadNotifications = [{ ticket_id: ticket.id }];
+
+    const response = await api.GET(listRequest());
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      data: [
+        { ...ticket, has_unread: true },
+        { ...secondTicket, has_unread: false },
+      ],
+      page: 1,
+      pageSize: 10,
+      total: 2,
+    });
+
+    const notifCall = api.calls.find((call) => call.url.pathname === "/rest/v1/notifications");
+    assert.ok(notifCall);
+    assert.equal(notifCall.url.searchParams.get("is_read"), "eq.false");
   });
 
   await t.test("service filter matches one of the known services", async () => {

@@ -6,19 +6,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminTicketsApiError, fetchAdminTickets } from "../services/api";
-import type { Ticket, AdminTicketsQuery } from "../types";
+import type { AdminTicketListItem, AdminTicketsQuery } from "../types";
 
 interface UseTicketsOptions {
   pageSize?: number;
 }
 
 interface UseTicketsReturn {
-  tickets: Ticket[];
+  tickets: AdminTicketListItem[];
   total: number;
   isLoading: boolean;
   error: string | null;
   fetchTickets: (query: AdminTicketsQuery) => Promise<void>;
-  setTickets: (tickets: Ticket[]) => void;
+  setTickets: (tickets: AdminTicketListItem[]) => void;
   setTotal: (total: number) => void;
 }
 
@@ -26,7 +26,7 @@ export function useTickets(options: UseTicketsOptions = {}): UseTicketsReturn {
   const { pageSize = 10 } = options;
   const router = useRouter();
 
-  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [tickets, setTickets] = useState<AdminTicketListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

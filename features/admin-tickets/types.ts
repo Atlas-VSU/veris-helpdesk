@@ -8,6 +8,10 @@ import type { SERVICE_OPTIONS } from "@/features/tickets/service-options";
 export type { Ticket, TicketStatus, TicketPriority };
 export type TicketService = (typeof SERVICE_OPTIONS)[number];
 
+export type AdminTicketListItem = Ticket & {
+  has_unread?: boolean;
+};
+
 /** Query params accepted by GET /api/admin/tickets */
 export type AdminTicketsQuery = {
   status?: TicketStatus;
@@ -20,7 +24,7 @@ export type AdminTicketsQuery = {
 
 /** Paginated response shape from GET /api/admin/tickets */
 export type AdminTicketsResponse = {
-  data: Ticket[];
+  data: AdminTicketListItem[];
   page: number;
   pageSize: number;
   total: number;

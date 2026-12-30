@@ -165,3 +165,97 @@ test("workspace puts each file under its request or reply and redirects on expir
   cursor = 0;
   assert.equal(all(TicketWorkspace({ number }), "li").length, 0);
 });
+
+test("updateTicketNotificationsRead sends PATCH with is_read and preserves errors", async () => {
+  for (const isRead of [true, false]) {
+    global.fetch = async (url, init) => {
+      assert.equal(url, "/api/admin/tickets/" + number + "/notifications");
+      assert.equal(init.method, "PATCH");
+      assert.equal(init.credentials, "same-origin");
+      assert.equal(init.cache, "no-store");
+      assert.deepEqual(JSON.parse(init.body), { is_read: isRead });
+      return Response.json({
+        data: { total_count: 2, unread_count: isRead ? 0 : 1 },
+      });
+    };
+    const result = await api.updateTicketNotificationsRead(number, isRead);
+    assert.deepEqual(result, { total_count: 2, unread_count: isRead ? 0 : 1 });
+  }
+
+  for (const status of [400, 401, 404, 500]) {
+    global.fetch = async () =>
+      Response.json({ error: "Notification update failed" }, { status });
+    await assert.rejects(
+      () => api.updateTicketNotificationsRead(number, false),
+      (error) =>
+        error instanceof api.WorkspaceError &&
+        error.status === status &&
+        error.message === "Notification update failed",
+    );
+  }
+});
+
+test("workspace mark-as-unread button is visible for loaded tickets and redirects to /admin/tickets", async () => {
+  const destinations = [];
+  let refreshed = 0;
+  // Hook order in TicketWorkspace: [ticket, attempt, error, busy, unreadError]
+  const state = [ticket, 0, "", false, ""];
+  let cursor;
+  const { TicketWorkspace } = loadTs("features/admin-tickets/components/TicketWorkspace.tsx", {
+    react: {
+      useEffect() {},
+      useRef: (v) => ({ current: v }),
+      useState(initial) {
+        const index = cursor++;
+        if (!(index in state)) state[index] = initial;
+        return [state[index], () => {}];
+      },
+    },
+    "next/navigation": {
+      useRouter: () => ({
+        replace: (path) => destinations.push(path),
+        push: (path) => destinations.push(path),
+        refresh: () => {
+          refreshed += 1;
+        },
+      }),
+    },
+    "../services/workspace": api,
+    "./PriorityBadge": { PriorityBadge: "priority" },
+    "./StatusBadge": { StatusBadge: "status" },
+    "./ReplyComposer": { ReplyComposer: "composer" },
+    "./TriageControls": { TriageControls: "triage" },
+    "@/features/ticket-attachments": {
+      ...loadTs("features/ticket-attachments/utils/format.ts"),
+      AttachmentDownloadList: "downloads",
+    },
+  });
+
+  function all(node, type) {
+    if (!node?.props) return [];
+    return [
+      ...(node.type === type ? [node.props] : []),
+      ...[node.props.children].flat(Infinity).flatMap((child) => all(child, type)),
+    ];
+  }
+
+  cursor = 0;
+  const tree = TicketWorkspace({ number });
+  const unreadButton = all(tree, "button").find((props) =>
+    JSON.stringify(props.children).includes("Mark as unread"),
+  );
+  assert.ok(unreadButton, "Expected Mark as unread button when ticket has notifications");
+
+  let requestBody = null;
+  global.fetch = async (url, init) => {
+    assert.equal(url, "/api/admin/tickets/" + number + "/notifications");
+    assert.equal(init.method, "PATCH");
+    requestBody = JSON.parse(init.body);
+    return Response.json({ data: { total_count: 1, unread_count: 1 } });
+  };
+
+  await unreadButton.onClick();
+  assert.deepEqual(requestBody, { is_read: false });
+  assert.deepEqual(destinations, ["/admin/tickets"]);
+  assert.equal(refreshed, 1);
+});
