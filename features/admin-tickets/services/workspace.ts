@@ -1,4 +1,8 @@
 import { clientTicketDetailResponseSchema } from "@/features/client-ticket/schemas/ticket-detail";
+import {
+  ticketNotificationsReadResponseSchema,
+  type TicketNotificationsReadState,
+} from "@/features/admin/schemas/notification";
 
 export class WorkspaceError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
@@ -35,4 +39,22 @@ export async function sendReply(number: string, body: string, file: File | null)
   form.set("body", body);
   if (file) form.set("attachment", file);
   await request(number, { method: "POST", body: form }, "/messages");
+}
+
+export async function updateTicketNotificationsRead(
+  number: string,
+  isRead: boolean,
+  signal?: AbortSignal,
+): Promise<TicketNotificationsReadState> {
+  const response = await request(
+    number,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ is_read: isRead }),
+      signal,
+    },
+    "/notifications",
+  );
+  return ticketNotificationsReadResponseSchema.parse(await response.json()).data;
 }
