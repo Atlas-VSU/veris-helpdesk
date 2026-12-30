@@ -31,3 +31,24 @@ export const adminNotificationReadResponseSchema = z.object({
 
 export type NotificationReadInput = z.infer<typeof notificationReadInputSchema>;
 export type ValidatedAdminNotification = z.infer<typeof adminNotificationSchema>;
+export const ticketNotificationsReadInputSchema = z
+  .object({
+     is_read: z.boolean(),
+  })
+  .strict();
+
+export const ticketNotificationsReadStateSchema = z.object({
+  total_count: z.number().int().min(0),
+  unread_count: z.number().int().min(0),
+})
+
+export const ticketNotificationsReadResponseSchema = z.object({
+  data: ticketNotificationsReadStateSchema,
+});
+
+export type TicketNotificationsReadInput = z.infer<
+  typeof ticketNotificationsReadInputSchema
+>;
+export type TicketNotificationsReadState = z.infer<
+  typeof ticketNotificationsReadStateSchema
+>;

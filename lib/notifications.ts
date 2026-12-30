@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ticketNumberSchema } from "@/features/tickets/schemas/ticket";
 import { getSupabaseServerClient } from "@/lib/supabase-server";
 import type { AdminNotification, NotificationEventType } from "@/types/database";
+import type { TicketNotificationsReadState } from "@/features/admin/schemas/notification";
 
 export const ADMIN_NOTIFICATIONS_LIMIT = 50;
 
@@ -170,4 +171,102 @@ export async function deleteAdminNotification(notificationId: string): Promise<b
   }
 
   return Boolean(data);
+}
+
+async function findTicketIdByNumber(ticketNumber: string): Promise<string | null> {
+  const { data, error } = await getSupabaseServerClient()
+    .from("tickets")
+    .select("id")
+    .eq("ticket_number", ticketNumber)
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  return data?.id ?? null;
+}
+
+async function getTicketNotificationCounts(
+  ticketId: string,
+): Promise<TicketNotificationsReadState> {
+  const { data, error } = await getSupabaseServerClient()
+    .from("notifications")
+    .select("is_read")
+    .eq("ticket_id", ticketId);
+
+  if (error) {
+    throw error;
+  }
+
+  const rows = data ?? [];
+  return {
+    total_count: rows.length,
+    unread_count: rows.filter((row) => !row.is_read).length,
+  };
+}
+
+export async function markTicketNotificationsRead(
+  ticketNumber: string,
+): Promise<TicketNotificationsReadState | null> {
+  const ticketId = await findTicketIdByNumber(ticketNumber);
+  if (!ticketId) {
+    return null;
+  }
+
+  const { error: updateError } = await getSupabaseServerClient()
+    .from("notifications")
+    .update({ is_read: true })
+    .eq("ticket_id", ticketId)
+    .eq("is_read", false);
+
+  if (updateError) {
+    throw updateError;
+  }
+
+  return getTicketNotificationCounts(ticketId);
+}
+
+export type MarkTicketUnreadResult =
+  | { status: "ticket_not_found" }
+  | { status: "notification_not_found" }
+  | { status: "updated"; data: TicketNotificationsReadState };
+
+export async function markLatestTicketNotificationUnread(
+  ticketNumber: string,
+): Promise<MarkTicketUnreadResult> {
+  const ticketId = await findTicketIdByNumber(ticketNumber);
+  if (!ticketId) {
+    return { status: "ticket_not_found" };
+  }
+
+  const supabase = getSupabaseServerClient();
+  const { data: latest, error: latestError } = await supabase
+    .from("notifications")
+    .select("id")
+    .eq("ticket_id", ticketId)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (latestError) {
+    throw latestError;
+  }
+
+  if (!latest) {
+    return { status: "notification_not_found" };
+  }
+
+  const { error: updateError } = await supabase
+    .from("notifications")
+    .update({ is_read: false })
+    .eq("id", latest.id);
+
+  if (updateError) {
+    throw updateError;
+  }
+
+  const data = await getTicketNotificationCounts(ticketId);
+  return { status: "updated", data };
 }
