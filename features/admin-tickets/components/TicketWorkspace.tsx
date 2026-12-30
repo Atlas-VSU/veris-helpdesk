@@ -50,7 +50,6 @@ export function TicketWorkspace({ number }: { number: string }) {
   const [error, setError] = useState("");
   const locked = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [hasNotifications, setHasNotifications] = useState(false);
   const [unreadError, setUnreadError] = useState("");
   const autoReadTicketRef = useRef<string | null>(null);
   const loadedTicketNumber = ticket?.ticket_number ?? null;
@@ -99,7 +98,7 @@ export function TicketWorkspace({ number }: { number: string }) {
     return () => controller.abort();
   }, [number, attempt, router]);
 
-useEffect(() => {
+  useEffect(() => {
     if (!loadedTicketNumber || autoReadTicketRef.current === loadedTicketNumber) {
       return;
     }
@@ -109,11 +108,8 @@ useEffect(() => {
     let completed = false;
 
     updateTicketNotificationsRead(loadedTicketNumber, true, controller.signal)
-      .then((result) => {
+      .then(() => {
         completed = true;
-        if (!controller.signal.aborted) {
-          setHasNotifications(result.total_count > 0);
-        }
       })
       .catch((cause) => {
         completed = true;
@@ -179,19 +175,17 @@ useEffect(() => {
             )}
           </div>
 
-                    {ticket && (
+          {ticket && (
             <div className="flex flex-wrap items-center gap-2">
-              {hasNotifications && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={handleMarkAsUnread}
-                  className="inline-flex min-h-control items-center gap-2 rounded-control border border-input bg-card px-3 py-2 text-sm font-semibold text-foreground transition-colors duration-fast hover:bg-accent hover:text-accent-foreground disabled:border-border disabled:bg-muted disabled:text-muted-foreground sm:min-h-9 sm:py-1.5"
-                >
-                  <Mail aria-hidden="true" className="size-4 shrink-0" />
-                  <span>Mark as unread</span>
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleMarkAsUnread}
+                className="inline-flex min-h-control items-center gap-2 rounded-control border border-input bg-card px-3 py-2 text-sm font-semibold text-foreground transition-colors duration-fast hover:bg-accent hover:text-accent-foreground disabled:border-border disabled:bg-muted disabled:text-muted-foreground sm:min-h-9 sm:py-1.5"
+              >
+                <Mail aria-hidden="true" className="size-4 shrink-0" />
+                <span>Mark as unread</span>
+              </button>
               <StatusBadge status={ticket.status} />
               <PriorityBadge priority={ticket.priority} />
             </div>
@@ -202,7 +196,7 @@ useEffect(() => {
       {/* Scrollable workspace content */}
       <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 md:px-10">
         <div className="mx-auto w-full max-w-[var(--layout-max)] pb-10">
-                    {unreadError && (
+          {unreadError && (
             <div
               role="alert"
               className="mb-4 flex items-center gap-3 rounded-panel border border-destructive bg-card px-4 py-3 text-sm font-medium text-card-foreground"

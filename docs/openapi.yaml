@@ -655,9 +655,10 @@ paths:
       description: >
         Requires admin_session. Updates the shared admin inbox for all admins.
         When `is_read` is `true`, marks all unread notifications linked to the
-        ticket as read. When `is_read` is `false`, marks only the most recent
+        ticket as read. When `is_read` is `false`, marks the most recent
         notification (`created_at` descending, `id` descending) linked to the
-        ticket as unread, returning 404 if the ticket has no notifications.
+        ticket as unread, or creates a new unread notification for the ticket if
+        none exist.
       security:
         - adminSession: []
       requestBody:
@@ -693,11 +694,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
-          description: Ticket not found, or no notification exists to mark unread.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          $ref: "#/components/responses/TicketNotFound"
         "500":
           $ref: "#/components/responses/ServerError"
   /api/admin/notifications:

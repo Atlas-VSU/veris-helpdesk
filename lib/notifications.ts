@@ -227,17 +227,13 @@ export async function markTicketNotificationsRead(
   return getTicketNotificationCounts(ticketId);
 }
 
-export type MarkTicketUnreadResult =
-  | { status: "ticket_not_found" }
-  | { status: "notification_not_found" }
-  | { status: "updated"; data: TicketNotificationsReadState };
-
 export async function markLatestTicketNotificationUnread(
   ticketNumber: string,
-): Promise<MarkTicketUnreadResult> {
-  const ticketId = await findTicketIdByNumber(ticketNumber);
+): Promise<TicketNotificationsReadState | null> {
+  const parsedTicketNumber = ticketNumberSchema.parse(ticketNumber);
+  const ticketId = await findTicketIdByNumber(parsedTicketNumber);
   if (!ticketId) {
-    return { status: "ticket_not_found" };
+    return null;
   }
 
   const supabase = getSupabaseServerClient();
@@ -254,19 +250,28 @@ export async function markLatestTicketNotificationUnread(
     throw latestError;
   }
 
-  if (!latest) {
-    return { status: "notification_not_found" };
+  if (latest) {
+    const { error: updateError } = await supabase
+      .from("notifications")
+      .update({ is_read: false })
+      .eq("id", latest.id);
+
+    if (updateError) {
+      throw updateError;
+    }
+  } else {
+    const { error: insertError } = await supabase
+      .from("notifications")
+      .insert({
+        ticket_id: ticketId,
+        message: `Ticket ${parsedTicketNumber} marked as unread.`,
+        is_read: false,
+      });
+
+    if (insertError) {
+      throw insertError;
+    }
   }
 
-  const { error: updateError } = await supabase
-    .from("notifications")
-    .update({ is_read: false })
-    .eq("id", latest.id);
-
-  if (updateError) {
-    throw updateError;
-  }
-
-  const data = await getTicketNotificationCounts(ticketId);
-  return { status: "updated", data };
+  return getTicketNotificationCounts(ticketId);
 }

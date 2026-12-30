@@ -195,11 +195,11 @@ test("updateTicketNotificationsRead sends PATCH with is_read and preserves error
   }
 });
 
-test("workspace mark-as-unread button marks latest notification unread and redirects to /admin/tickets", async () => {
+test("workspace mark-as-unread button is visible for loaded tickets and redirects to /admin/tickets", async () => {
   const destinations = [];
   let refreshed = 0;
-  // Hook order in TicketWorkspace: [ticket, attempt, error, busy, hasNotifications, unreadError]
-  const state = [ticket, 0, "", false, true, ""];
+  // Hook order in TicketWorkspace: [ticket, attempt, error, busy, unreadError]
+  const state = [ticket, 0, "", false, ""];
   let cursor;
   const { TicketWorkspace } = loadTs("features/admin-tickets/components/TicketWorkspace.tsx", {
     react: {

@@ -91,6 +91,21 @@ test("PATCH /api/admin/tickets/[ticketNumber]/notifications", async (t) => {
               });
             }
 
+            if (method === "POST") {
+              const payload = Array.isArray(rawBody) ? rawBody[0] : rawBody;
+              notificationRows.push({
+                id: `80165ed7-7cdf-4de9-a64f-${String(notificationRows.length + 1).padStart(12, "0")}`,
+                ticket_id: payload.ticket_id ?? null,
+                message: payload.message,
+                is_read: Boolean(payload.is_read),
+                created_at: "2026-11-26T06:00:00Z",
+              });
+              return new Response(JSON.stringify([]), {
+                status: 201,
+                headers: { "Content-Type": "application/json" },
+              });
+            }
+
             if (method === "PATCH") {
               for (const row of notificationRows) {
                 if (targetId && row.id !== targetId) continue;
@@ -268,7 +283,7 @@ test("PATCH /api/admin/tickets/[ticketNumber]/notifications", async (t) => {
     assert.equal(api.notificationRows.find((r) => r.id === NOTIF_OLD).is_read, true);
   });
 
-  await t.test("is_read: false returns 404 when the ticket has no notifications", async () => {
+  await t.test("is_read: false creates an unread notification when the ticket has none", async () => {
     const api = setup({ notifications: [] });
     const res = await api.route.PATCH(
       new Request("https://helpdesk.example", {
@@ -278,8 +293,15 @@ test("PATCH /api/admin/tickets/[ticketNumber]/notifications", async (t) => {
       context(TICKET_NUMBER_1),
     );
 
-    assert.equal(res.status, 404);
-    assert.deepEqual(await res.json(), { error: "Notification not found" });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { data: { total_count: 1, unread_count: 1 } });
+    assert.equal(api.notificationRows.length, 1);
+    assert.equal(api.notificationRows[0].ticket_id, TICKET_ID_1);
+    assert.equal(api.notificationRows[0].is_read, false);
+    assert.equal(
+      api.notificationRows[0].message,
+      `Ticket ${TICKET_NUMBER_1} marked as unread.`,
+    );
   });
 
   await t.test("database failures return 500 without leaking internal details", async () => {

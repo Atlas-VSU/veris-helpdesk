@@ -33,27 +33,15 @@ export async function PATCH(
       });
     }
 
-    if (result.data.is_read) {
-      const updated = await markTicketNotificationsRead(parsedTicketNumber.data);
-      if (!updated) {
-        return errorResponse(404, "Ticket not found", { headers: privateHeaders });
-      }
-      return NextResponse.json({ data: updated }, { headers: privateHeaders });
-    }
+    const updated = result.data.is_read
+      ? await markTicketNotificationsRead(parsedTicketNumber.data)
+      : await markLatestTicketNotificationUnread(parsedTicketNumber.data);
 
-    const unreadResult = await markLatestTicketNotificationUnread(
-      parsedTicketNumber.data,
-    );
-    if (unreadResult.status === "ticket_not_found") {
+    if (!updated) {
       return errorResponse(404, "Ticket not found", { headers: privateHeaders });
     }
-    if (unreadResult.status === "notification_not_found") {
-      return errorResponse(404, "Notification not found", {
-        headers: privateHeaders,
-      });
-    }
 
-    return NextResponse.json({ data: unreadResult.data }, { headers: privateHeaders });
+    return NextResponse.json({ data: updated }, { headers: privateHeaders });
   } catch (error) {
     return handleApiError(error, {
       context: "Admin ticket notification update error",
