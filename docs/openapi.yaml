@@ -452,7 +452,7 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: "#/components/schemas/Ticket"
+                      $ref: "#/components/schemas/AdminTicketListItem"
                   page:
                     type: integer
                   pageSize:
@@ -1333,3 +1333,12 @@ components:
         unread_count:
           type: integer
           minimum: 0
+    AdminTicketListItem:
+      allOf:
+        - $ref: "#/components/schemas/Ticket"
+        - type: object
+          required: [has_unread]
+          properties:
+            has_unread:
+              type: boolean
+              description: True when the ticket has at least one unread notification in the shared admin inbox.

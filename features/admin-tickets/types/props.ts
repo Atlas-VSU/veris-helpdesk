@@ -1,7 +1,7 @@
 // features/admin-tickets/types/props.ts
 // Component prop interfaces for the admin tickets feature.
 
-import type { Ticket, TicketStatus, TicketPriority } from "../types";
+import type { AdminTicketListItem, TicketStatus, TicketPriority } from "../types";
 import type { FilterState } from "../constants";
 
 export type StatusBadgeProps = {
@@ -35,11 +35,11 @@ export type TicketPaginationProps = {
 };
 
 export type TicketRowProps = {
-  ticket: Ticket;
+  ticket: AdminTicketListItem;
   isSelected: boolean;
   onSelectChange: (checked: boolean) => void;
 };
 
 export type TicketTableProps = {
-  tickets: Ticket[];
+  tickets: AdminTicketListItem[];
 };
