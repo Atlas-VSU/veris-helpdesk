@@ -646,6 +646,60 @@ paths:
           $ref: "#/components/responses/TicketNotFound"
         "500":
           $ref: "#/components/responses/ServerError"
+  /api/admin/tickets/{ticketNumber}/notifications:
+    parameters:
+      - $ref: "#/components/parameters/TicketNumber"
+    patch:
+      summary: Mark a ticket's admin notifications read or mark the latest unread
+      operationId: adminUpdateTicketNotifications
+      description: >
+        Requires admin_session. Updates the shared admin inbox for all admins.
+        When `is_read` is `true`, marks all unread notifications linked to the
+        ticket as read. When `is_read` is `false`, marks only the most recent
+        notification (`created_at` descending, `id` descending) linked to the
+        ticket as unread, returning 404 if the ticket has no notifications.
+      security:
+        - adminSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketNotificationsReadInput"
+            examples:
+              markRead:
+                value:
+                  is_read: true
+              markUnread:
+                value:
+                  is_read: false
+      responses:
+        "200":
+          description: Updated notification counts for the ticket.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/TicketNotificationsReadState"
+              example:
+                data:
+                  total_count: 2
+                  unread_count: 0
+        "400":
+          $ref: "#/components/responses/BadInput"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Ticket not found, or no notification exists to mark unread.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/admin/notifications:
     get:
       summary: List entries in the shared admin inbox
@@ -1262,3 +1316,20 @@ components:
         is_read:
           type: boolean
           enum: [true]
+    TicketNotificationsReadInput:
+      type: object
+      required: [is_read]
+      additionalProperties: false
+      properties:
+        is_read:
+          type: boolean
+    TicketNotificationsReadState:
+      type: object
+      required: [total_count, unread_count]
+      properties:
+        total_count:
+          type: integer
+          minimum: 0
+        unread_count:
+          type: integer
+          minimum: 0
