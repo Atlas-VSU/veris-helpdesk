@@ -70,6 +70,29 @@ function createValidFormData(attachment) {
   return formData;
 }
 
+test("sanitizes attachment names without changing file contents", async () => {
+  const { sanitizeAttachmentFile } = loadTs("features/submit-ticket/attachment-validation.ts");
+  for (const [input, expected] of [
+    ["report.v2.PDF", "report.v2.PDF"],
+    ["../../private\\my report.pdf", "my_report.pdf"],
+    ["a\r\n\u0000<>:%?*b.pdf", "a_b.pdf"],
+    ["", "attachment.pdf"],
+    ["..", "attachment.pdf"],
+    [" .pdf ", "attachment.pdf"],
+    ["CON.pdf", "file_CON.pdf"],
+    ["report.exe", "report.pdf"],
+    ["a".repeat(5000) + ".pdf", "a".repeat(200) + ".pdf"],
+  ]) {
+    const file = new File([PDF_BYTES], input, { type: "application/pdf" });
+    const sanitized = sanitizeAttachmentFile(file);
+    assert.equal(sanitized.name, expected);
+    assert.equal(sanitized.type, file.type);
+    assert.deepEqual(await sanitized.arrayBuffer(), await file.arrayBuffer());
+  }
+  const photo = new File([JPEG_BYTES], "camera.JPEG", { type: "image/jpeg" });
+  assert.equal(sanitizeAttachmentFile(photo).name, "camera.JPEG");
+});
+
 test("attachment metadata and signature validation", async (t) => {
   const {
     MAX_ATTACHMENT_SIZE_BYTES,
@@ -284,6 +307,8 @@ test("submitTicketAction validation, persistence, and notifications", async (t) 
                 insert: async (attachment) => {
                   assert.equal(attachment.ticket_id, TICKET_ID);
                   assert.equal(attachment.storage_path, uploadedPath);
+                  assert.equal(attachment.file_name, "invoice.pdf");
+                  assert.ok(uploadedPath.endsWith("_invoice.pdf"));
                   operations.push("save attachment metadata");
                   return { error: saveError("metadata") };
                 },
@@ -434,7 +459,7 @@ test("submitTicketAction validation, persistence, and notifications", async (t) 
           messages,
         } = loadAction();
         const attachment = withAttachment
-          ? new File([PDF_BYTES], "invoice.pdf", { type: "application/pdf" })
+          ? new File([PDF_BYTES], "../invoice.pdf", { type: "application/pdf" })
           : undefined;
 
         assert.deepEqual(

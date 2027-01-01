@@ -352,12 +352,12 @@ test("FS-09 admin reply attachment validation, atomic persistence, and failure r
 
   await t.test("uploads file first, then atomically saves the reply and attachment metadata", async () => {
     const validFiles = [
-      new File([JPEG_BYTES], "receipt photo.jpg", { type: "image/jpeg" }),
-      new File([PNG_BYTES], "screenshot.png", { type: "image/png" }),
-      new File([PDF_BYTES], "refund-confirmation.pdf", { type: "application/pdf" }),
+      [new File([JPEG_BYTES], "receipt photo.jpg", { type: "image/jpeg" }), "receipt_photo.jpg"],
+      [new File([PNG_BYTES], "screenshot.png", { type: "image/png" }), "screenshot.png"],
+      [new File([PDF_BYTES], "refund-confirmation.pdf", { type: "application/pdf" }), "refund-confirmation.pdf"],
     ];
 
-    for (const file of validFiles) {
+    for (const [file, expectedName] of validFiles) {
       const ctx = setup();
       const savedReply = await ctx.persistAdminReplyWithAttachment({
         ticketId: TICKET_ID,
@@ -376,7 +376,7 @@ test("FS-09 admin reply attachment validation, atomic persistence, and failure r
           {
             id: ATTACHMENT_ID,
             message_id: MESSAGE_ID,
-            file_name: file.name,
+            file_name: expectedName,
             file_type: file.type,
             file_size: file.size,
           },
@@ -389,6 +389,8 @@ test("FS-09 admin reply attachment validation, atomic persistence, and failure r
       );
       assert.equal(ctx.uploadedObjects.length, 1);
       assert.ok(ctx.uploadedObjects[0].startsWith(`${TICKET_ID}/${MESSAGE_ID}/`));
+      assert.ok(ctx.uploadedObjects[0].endsWith(`_${expectedName}`));
+      assert.equal(ctx.operations[0].fileName, expectedName);
       assert.equal(ctx.savedMessages.length, 1);
       assert.equal(ctx.savedMessages[0].id, MESSAGE_ID);
       assert.equal(ctx.savedMessages[0].ticket_id, TICKET_ID);
@@ -715,8 +717,10 @@ test("FS-09 admin reply attachment validation, atomic persistence, and failure r
 
     const savedAttachment = await matchCtx.persistAdminReplyAttachment({
       messageId: MESSAGE_ID,
-      file,
+      file: new File([PDF_BYTES], "..\\refund?.pdf", { type: "application/pdf" }),
     });
+    assert.equal(savedAttachment.file_name, "refund_.pdf");
+    assert.ok(matchCtx.uploadedObjects[0].endsWith("_refund_.pdf"));
     assert.equal(savedAttachment.id, ATTACHMENT_ID);
     assert.equal(savedAttachment.message_id, MESSAGE_ID);
     assert.equal(matchCtx.savedAttachments.length, 1);

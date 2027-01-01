@@ -2,6 +2,7 @@ import { z } from "zod";
 import { replyBodySchema } from "@/features/tickets/schemas/reply";
 import {
   hasAcceptedAttachmentSignature,
+  sanitizeAttachmentFile,
   validateAttachmentFile,
   validateAttachmentMetadata,
 } from "@/features/submit-ticket/attachment-validation";
@@ -55,18 +56,13 @@ type AtomicReplyRpcResult = {
   }>;
 };
 
-export function sanitizeAttachmentFileName(fileName: string): string {
-  const baseName = fileName.trim() || "attachment";
-  return baseName.replace(/[^a-zA-Z0-9.-]/g, "_");
-}
-
-export function buildReplyAttachmentStoragePath(
+function buildReplyAttachmentStoragePath(
   ticketId: string,
   messageId: string,
   fileName: string,
 ): string {
   // A queued cleanup must never target a later upload, even if the message ID is reused.
-  return `${ticketId}/${messageId}/${crypto.randomUUID()}_${sanitizeAttachmentFileName(fileName)}`;
+  return `${ticketId}/${messageId}/${crypto.randomUUID()}_${fileName}`;
 }
 
 export function extractOptionalReplyAttachment(
@@ -313,6 +309,7 @@ export async function persistAdminReplyWithAttachment({
   let storagePath: string | null = null;
 
   if (file) {
+    file = sanitizeAttachmentFile(file);
     storagePath = buildReplyAttachmentStoragePath(
       parsed.data.ticketId,
       resolvedMessageId,
@@ -476,6 +473,7 @@ export async function persistAdminReplyAttachment({
   }
 
   const verifiedTicketId = replyRow.ticket_id;
+  file = sanitizeAttachmentFile(file);
   const storagePath = buildReplyAttachmentStoragePath(
     verifiedTicketId,
     replyRow.id,
