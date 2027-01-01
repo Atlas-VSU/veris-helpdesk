@@ -8,6 +8,23 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "12mb",
     },
   },
+  async headers() {
+    if (process.env.NOINDEX !== "true") {
+      return [];
+    }
+
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, nofollow, noarchive",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
