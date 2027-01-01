@@ -8,6 +8,40 @@ export const ACCEPTED_ATTACHMENT_TYPES = [
 
 export const ACCEPTED_ATTACHMENT_INPUT_TYPES = ACCEPTED_ATTACHMENT_TYPES.join(",");
 
+const attachmentExtensions: Record<(typeof ACCEPTED_ATTACHMENT_TYPES)[number], string[]> = {
+  "image/jpeg": [".jpg", ".jpeg"],
+  "image/png": [".png"],
+  "application/pdf": [".pdf"],
+};
+
+// Only call after validating the MIME type and file signature.
+export function sanitizeAttachmentFile(file: File): File {
+  const base = file.name.slice(Math.max(file.name.lastIndexOf("/"), file.name.lastIndexOf("\\")) + 1).trim();
+  const dot = base.lastIndexOf(".");
+  const originalExtension = dot < 0 ? "" : base.slice(dot);
+  const extensions = attachmentExtensions[file.type as keyof typeof attachmentExtensions];
+  const extension = extensions.includes(originalExtension.toLowerCase())
+    ? originalExtension
+    : extensions[0];
+
+  // Leave room for the UUID prefix and extension in a single storage component.
+  let stem = (dot < 0 ? base : base.slice(0, dot))
+    .replace(/[^a-zA-Z0-9._-]+/g, "_")
+    .replace(/\.{2,}/g, "_")
+    .replace(/^[._-]+/, "")
+    .slice(0, 200)
+    .replace(/[.]+$/, "") || "attachment";
+  if (/^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)/i.test(stem)) {
+    stem = "file_" + stem;
+  }
+
+  const name = stem + extension;
+  return name === file.name ? file : new File([file], name, {
+    type: file.type,
+    lastModified: file.lastModified,
+  });
+}
+
 export function validateAttachmentMetadata(file: File) {
   if (file.size === 0) {
     return "The selected file is empty. Please choose a valid JPG, PNG, or PDF file.";

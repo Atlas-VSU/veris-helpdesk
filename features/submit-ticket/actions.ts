@@ -13,6 +13,7 @@ import {
 import { createTicketSchema } from "@/features/tickets/schemas/ticket";
 import {
   hasAcceptedAttachmentSignature,
+  sanitizeAttachmentFile,
   validateAttachmentMetadata,
 } from "@/features/submit-ticket/attachment-validation";
 import { verifyTurnstileToken } from "@/features/submit-ticket/turnstile";
@@ -118,11 +119,12 @@ export async function submitTicketAction(
   // 5. Upload file to storage
   if (hasFile && file) {
     const timestamp = Date.now();
-    const storagePath = `${ticketId}/${timestamp}_${file.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
+    const upload = sanitizeAttachmentFile(file);
+    const storagePath = `${ticketId}/${timestamp}_${upload.name}`;
 
     const { error: uploadError } = await supabase.storage
       .from("attachments")
-      .upload(storagePath, file, {
+      .upload(storagePath, upload, {
         contentType: file.type,
         upsert: false,
       });
@@ -141,7 +143,7 @@ export async function submitTicketAction(
       .from("attachments")
       .insert({
         ticket_id: ticketId,
-        file_name: file.name,
+        file_name: upload.name,
         file_type: file.type,
         file_size: file.size,
         storage_path: storagePath,
